@@ -127,9 +127,9 @@ struct ChatView: View {
         if voice.listening { voice.stopListening() }
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
-        guard let key = VeniceClient.activeKey(customKey: settings.customKey,
-                                               subscribed: subs.subscribed) else {
-            bubbles.append(Bubble(text: VeniceError.needsEntitlement.localizedDescription, mine: false))
+        guard let brain = Brain.resolve(settings: settings,
+                                        subscribed: subs.subscribed) else {
+            bubbles.append(Bubble(text: BrainError.unavailable.localizedDescription, mine: false))
             return
         }
         draft = ""
@@ -139,10 +139,10 @@ struct ChatView: View {
         // one silent retry — a demo shouldn't die on a flaky hotel network
         for attempt in 1 ... 2 {
             do {
-                let reply = try await VeniceClient.chat(messages: [
+                let reply = try await brain.chat(messages: [
                     ["role": "system", "content": store.systemPrompt()],
                     ["role": "user", "content": text],
-                ], key: key)
+                ])
                 let (clean, mood) = CorpusStore.parseTags(reply)
                 store.mood = mood
                 bubbles.append(Bubble(text: clean, mine: false))

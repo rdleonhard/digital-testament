@@ -155,16 +155,16 @@ struct AddView: View {
     }
 
     private func observe(_ image: UIImage) async {
-        guard let key = VeniceClient.activeKey(customKey: settings.customKey,
-                                               subscribed: subs.subscribed) else {
-            lastObservation = VeniceError.needsEntitlement.localizedDescription
+        guard let brain = Brain.resolve(settings: settings,
+                                        subscribed: subs.subscribed) else {
+            lastObservation = BrainError.unavailable.localizedDescription
             return
         }
         observing = true
         defer { observing = false }
         do {
-            let reply = try await VeniceClient.describe(
-                image: image, systemPrompt: store.systemPrompt(), key: key)
+            let reply = try await brain.describe(
+                image: image, systemPrompt: store.systemPrompt())
             let (text, mood) = CorpusStore.parseTags(reply)
             store.mood = mood
             lastObservation = text
