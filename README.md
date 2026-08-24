@@ -65,6 +65,14 @@ USD  ──buy──►  VVV  ──stake──►  Diem/day  ──runs──�
                never spent)     midnight UTC)         Venice API)
 ```
 
+The productized version of this conversion is the **Ensouling Protocol**
+([ENSOULING.md](ENSOULING.md)): the whole pre-ensouling app is the slow
+filling-out of an ElizaOS-compatible character file; the Ensouling is the
+one-button, irreversible event that compiles the corpus into the finished
+character (with a forever-warning, terms, a sliding compute scale, a
+72-hour quiet period, and an on-chain certificate) — after which the app
+*becomes* the clone.
+
 ## The legal layer
 
 - [`clause/digital-immortality-clause.md`](clause/digital-immortality-clause.md) —
