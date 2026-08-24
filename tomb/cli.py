@@ -6,6 +6,7 @@
     tomb eliza corpus.json          export an ElizaOS character file
     tomb chat corpus.json           converse with the Digital Persona
     tomb heartbeat                  minimal ping to stay an active staker
+    tomb compile corpus.json        the five-pass soul compiler (ENSOULING.md)
 """
 
 import argparse
@@ -14,6 +15,7 @@ import sys
 from pathlib import Path
 
 from . import __version__, chat, convert, eliza, persona, provision
+from . import compile as compiler
 
 
 def main(argv=None) -> int:
@@ -60,7 +62,12 @@ def main(argv=None) -> int:
                         help="1-token ping so the stake stays 'active'")
     hb.add_argument("--model", default=chat.DEFAULT_MODEL)
 
+    compiler.add_parser(sub)
+
     args = p.parse_args(argv)
+
+    if args.cmd == "compile":
+        return compiler.main(args)
 
     if args.cmd == "convert":
         price = args.vvv_price
