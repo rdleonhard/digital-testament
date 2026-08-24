@@ -32,6 +32,10 @@ TARGET_LEFTOVER = TW.get("target_leftover_diem", 0.05)
 MAX_CALLS = TW.get("max_calls", 40)
 PENDING_GOAL = TW.get("pending_questions", 3)
 PAUSE_S = TW.get("pause_s", 20)
+# When Venice is unreachable the Diem budget is meaningless -- the node's
+# infer() runs the ritual on the local brain instead, which costs nothing
+# but time. Cap the calls so a 40-60s-per-call 8B doesn't think till dawn.
+LOCAL_MAX_CALLS = TW.get("local_max_calls", 12)
 
 
 def diem_left():
@@ -72,8 +76,11 @@ def main():
         try:
             left = diem_left()
         except Exception as e:
-            print("twilight: balance check failed:", e)
-            return False
+            ok = calls < min(max_calls, LOCAL_MAX_CALLS)
+            print("twilight: balance check failed ({}) -- local-brain "
+                  "budget, {} of {} calls".format(
+                      e, calls, min(max_calls, LOCAL_MAX_CALLS)))
+            return ok
         print(f"twilight: {left:.3f} Diem left, {calls} calls made")
         return left > target
 

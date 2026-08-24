@@ -480,14 +480,27 @@ def _describe(b64, sound, source):
            "real-world identities. This is a private diary entry to "
            "yourself -- skip your disclosure line here. "
            "Then the [mood: X] line.")
-    reply = venice([
+    vmsgs = [
         {"role": "system", "content": prompt},
         {"role": "user", "content": [
             {"type": "text", "text": ask},
             {"type": "image_url",
              "image_url": {"url": "data:image/jpeg;base64," + b64}},
         ]},
-    ], max_tokens=400, model=cfg.get("vision_model", "qwen3-vl-235b-a22b"))
+    ]
+    # Vision routes like everything else: the reliquary's own GPU first
+    # (qwen3.5:4b -- the only local model with eyes), Venice as fallback.
+    reply = None
+    vis_local = cfg.get("local", {}).get("vision_model")
+    if vis_local:
+        try:
+            reply = local(vmsgs, max_tokens=400, model=vis_local)
+        except Exception as e:  # noqa: BLE001 -- fall through to remote
+            print("observe: local vision failed ({}), trying venice"
+                  .format(e), flush=True)
+    if reply is None:
+        reply = venice(vmsgs, max_tokens=400,
+                       model=cfg.get("vision_model", "qwen3-vl-235b-a22b"))
     text, mood, sing = avatar.parse_tags(reply)
     state["mood"] = mood
 
