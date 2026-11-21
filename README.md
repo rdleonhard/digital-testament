@@ -86,6 +86,13 @@ character (with a forever-warning, terms, a sliding compute scale, a
   traps, key custody, publicity rights, tax flags, companion-document
   checklist.
 
+- [`market/`](market/) — **Testament Cast**: a marketplace where consenting
+  real people (and sealed testaments) are licensed as NPCs for virtual
+  worlds. A bearer-note NFT with an on-chain expiry
+  ([`NPCLicense.sol`](constellation/src/NPCLicense.sol)), a likeness license
+  signed with the person's X or Google account, and a customer license bound
+  to whoever holds the note. See [`market/README.md`](market/README.md).
+
 **Model language for attorney adaptation. Not legal advice.**
 
 ## The technical layer

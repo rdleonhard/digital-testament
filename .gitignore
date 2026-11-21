@@ -19,3 +19,6 @@ registered.key
 plugin-urbit/node_modules/
 plugin-urbit/dist/
 plugin-urbit/package-lock.json
+
+# Cast marketplace state: signatures, character files, note keys
+market/data/

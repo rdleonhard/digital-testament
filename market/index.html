@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Testament Cast — license real people as NPCs</title>
+<meta name="description" content="Time-limited licenses to run consenting real people's digital agents as characters in virtual worlds. Each license is a bearer note with an expiration date.">
+<style>
+:root{--bg:#0b0e14;--panel:#141924;--panel2:#10141d;--ink:#e9edf3;--dim:#8b96a5;--gold:#d4a94e;--gold2:#f0d48a;--line:#2a3140;--ok:#7fc8a0;--bad:#e08a7a}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 Georgia,'Times New Roman',serif}
+.mono,label,.pill,nav a,th,.k{font-family:ui-monospace,Menlo,monospace}
+a{color:var(--gold);text-decoration:none}a:hover{text-decoration:underline}
+header{position:sticky;top:0;z-index:5;background:rgba(11,14,20,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.bar{max-width:1080px;margin:0 auto;padding:12px 16px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center}
+.brand{font-family:ui-monospace,Menlo,monospace;letter-spacing:.24em;font-size:13px;color:var(--gold);margin-right:auto}
+.brand b{color:var(--ink);font-weight:500}
+nav{display:flex;flex-wrap:wrap;gap:4px 16px}
+nav a{font-size:12.5px;color:var(--dim);letter-spacing:.06em;padding:4px 0}
+nav a.on{color:var(--gold2)}
+main{max-width:1080px;margin:0 auto;padding:36px 16px 80px}
+h1{font-size:clamp(28px,5vw,44px);line-height:1.15;font-weight:500;margin-bottom:12px;text-wrap:balance}
+h2{font-size:12.5px;letter-spacing:.2em;color:var(--gold);text-transform:uppercase;font-family:ui-monospace,Menlo,monospace;margin:36px 0 14px}
+h3{font-size:20px;font-weight:500;margin-bottom:2px}
+p{color:var(--dim)}p.lead{font-size:19px;max-width:720px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.card p{font-size:14.5px}
+.pill{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:1px 10px;font-size:11px;color:var(--gold);margin:0 4px 4px 0;white-space:nowrap}
+.pill.ok{color:var(--ok)}.pill.bad{color:var(--bad)}.pill.dim{color:var(--dim)}
+.k{font-size:11px;color:var(--dim);letter-spacing:.08em;text-transform:uppercase}
+.price{font-family:ui-monospace,Menlo,monospace;color:var(--gold2);font-size:17px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.grow{flex:1;min-width:0}.end{margin-top:auto}
+button,.btn{font:600 14px Georgia,serif;background:var(--gold);color:#151006;border:0;border-radius:8px;padding:9px 16px;cursor:pointer}
+button:hover{background:var(--gold2)}
+button.ghost{background:transparent;color:var(--gold);border:1px solid var(--line);font-weight:400}
+button.ghost:hover{border-color:var(--gold)}
+button:disabled{opacity:.45;cursor:not-allowed}
+input,select,textarea{font:14px ui-monospace,Menlo,monospace;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%;min-width:0}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+textarea{min-height:110px;resize:vertical}
+label{display:block;font-size:11.5px;color:var(--dim);letter-spacing:.08em;text-transform:uppercase;margin:14px 0 5px}
+.check{display:flex;gap:10px;align-items:flex-start;font:15px/1.5 Georgia,serif;color:var(--ink);text-transform:none;letter-spacing:0;margin:10px 0}
+.check input{width:auto;margin-top:5px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0 16px}
+.choice{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+.choice label{margin:0;text-transform:none;letter-spacing:0;border:1px solid var(--line);border-radius:10px;padding:14px;cursor:pointer;background:var(--panel2)}
+.choice label:has(input:checked){border-color:var(--gold)}
+.choice input{width:auto;margin-right:8px}
+.choice b{font:600 15px Georgia,serif;color:var(--ink)}
+.choice span{display:block;font:13.5px/1.5 Georgia,serif;color:var(--dim);margin-top:4px}
+.note{border-left:3px solid var(--gold);background:var(--panel);padding:12px 16px;border-radius:0 10px 10px 0;font-size:14.5px;color:var(--dim);margin:14px 0}
+.note.bad{border-color:var(--bad)}.note b{color:var(--ink)}
+.doc{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:24px;overflow-wrap:anywhere}
+.doc.scroll{max-height:440px;overflow:auto}
+.doc h1{font-size:26px}.doc h2{margin-top:26px}
+.doc p,.doc li{color:#c3cad5;font-size:15px;margin:9px 0}
+.doc blockquote{border-left:3px solid var(--line);padding-left:14px;margin:12px 0}
+.doc blockquote p{color:var(--dim);font-size:13.5px}
+.doc code{font:13px ui-monospace,Menlo,monospace;color:var(--gold2)}
+.doc ul,.doc ol{padding-left:22px}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}
+td,th{border-bottom:1px solid var(--line);padding:7px 10px 7px 0;text-align:left;vertical-align:top;color:#c3cad5}
+td:first-child{color:var(--dim);white-space:nowrap}
+.cart{position:sticky;bottom:0;background:var(--panel);border:1px solid var(--gold);border-radius:12px 12px 0 0;padding:16px 20px;margin-top:28px}
+.keybox{font:13px ui-monospace,Menlo,monospace;background:var(--panel2);border:1px dashed var(--line);border-radius:8px;padding:10px;overflow-wrap:anywhere;color:var(--gold2)}
+.x{background:none;border:0;color:var(--dim);padding:2px 6px;font-size:16px}
+footer{border-top:1px solid var(--line);padding:28px 16px 50px;text-align:center;font-size:12.5px;color:var(--dim)}
+footer p{max-width:720px;margin:6px auto}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <a class="brand" href="#/">TESTAMENT <b>CAST</b></a>
+  <nav id="nav">
+    <a href="#/">Market</a><a href="#/list">List yourself</a><a href="#/notes">My notes</a>
+    <a href="#/mine">My listings</a><a href="#/verify">Verify</a><a href="#/legal/customer">Licenses</a>
+  </nav>
+</div></header>
+<main id="app"></main>
+<footer>
+  <p>A persona is an AI simulation of a real person, offered with that person's signed consent. It is not the person.</p>
+  <p id="foot" class="mono"></p>
+</footer>
+
+<script>
+'use strict';
+const $ = (s, el = document) => el.querySelector(s);
+const app = $('#app');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem('cast.' + k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('cast.' + k, JSON.stringify(v)); } catch {} },
+};
+let cfg = {}, personas = [], cart = store.get('cart', []);
+
+async function api(path, body) {
+  const r = await fetch('/api/' + path, body ? {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)} : {});
+  const out = await r.json().catch(() => ({error: 'bad response from server'}));
+  if (!r.ok) throw new Error(out.error || 'request failed');
+  return out;
+}
+const eth = wei => { const s = (BigInt(wei) * 1000000n / 10n ** 18n).toString().padStart(7, '0'); return (s.slice(0, -6) + '.' + s.slice(-6)).replace(/\.?0+$/, '') || '0'; };
+const span = days => days >= 730 ? `${(days / 365).toFixed(days % 365 ? 1 : 0)} years` : days >= 365 ? '1 year' : `${days} days`;
+const date = ts => new Date(ts * 1000).toLocaleDateString(undefined, {year: 'numeric', month: 'short', day: 'numeric'});
+const short = h => h ? h.slice(0, 10) + '…' + h.slice(-6) : '';
+
+// ---- minimal markdown, for the agreements only ---------------------------
+function md(src) {
+  const inline = s => esc(s)
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
+    .replace(/\*([^*]+)\*/g, '<i>$1</i>')
+    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, t, u) => {
+      if (/^[a-z-]+\.md$/.test(u)) u = '/legal/' + u;
+      else if (!/^https?:\/\//.test(u)) return t;
+      return `<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
+    });
+  const out = [], lines = src.split('\n');
+  let i = 0;
+  const take = test => { const got = []; while (i < lines.length && test(lines[i])) got.push(lines[i++]); return got; };
+  while (i < lines.length) {
+    const l = lines[i];
+    if (!l.trim() || /^---+$/.test(l)) { i++; continue; }
+    let m;
+    if ((m = l.match(/^(#{1,3}) (.*)/))) { out.push(`<h${m[1].length}>${inline(m[2])}</h${m[1].length}>`); i++; }
+    else if (l.startsWith('>')) out.push(`<blockquote><p>${inline(take(x => x.startsWith('>')).map(x => x.replace(/^> ?/, '')).join(' '))}</p></blockquote>`);
+    else if (l.startsWith('|')) {
+      const rows = take(x => x.startsWith('|')).filter(x => !/^\|[\s|-]+\|$/.test(x) && x.replace(/[|\s]/g, ''));
+      out.push('<div class="tw"><table>' + rows.map(r => '<tr>' + r.slice(1, -1).split('|').map(c => `<td>${inline(c.trim())}</td>`).join('') + '</tr>').join('') + '</table></div>');
+    } else if (/^(- |\d+\. )/.test(l)) {
+      const tag = l.startsWith('- ') ? 'ul' : 'ol', items = [];
+      while (i < lines.length && (/^(- |\d+\. )/.test(lines[i]) || /^\s+\S/.test(lines[i]))) {
+        if (/^\s/.test(lines[i])) items[items.length - 1] += ' ' + lines[i].trim();
+        else items.push(lines[i].replace(/^(- |\d+\. )/, ''));
+        i++;
+      }
+      out.push(`<${tag}>` + items.map(x => `<li>${inline(x)}</li>`).join('') + `</${tag}>`);
+    } else out.push(`<p>${inline(take(x => x.trim() && !/^(#|>|\||- |\d+\. )/.test(x)).join(' '))}</p>`);
+  }
+  return out.join('');
+}
+
+// ---- market --------------------------------------------------------------
+const saveCart = () => { store.set('cart', cart); drawCart(); };
+function terms(p) {
+  const base = [30, 90, 365, 3650, 18250].filter(d => d < p.maxTermDays);
+  return [...base, p.maxTermDays];
+}
+function personaCard(p) {
+  const via = p.specimen ? '<span class="pill dim">fictional specimen</span>'
+    : p.signedVia === 'dev' ? '<span class="pill bad">dev-signed · unverified</span>'
+    : `<span class="pill ok">signed via ${esc(p.signedVia === 'x' ? 'X' : 'Google')} · ${esc(p.signedAs)}</span>`;
+  const buyable = p.active && (!cfg.onchain || p.chainId);
+  return `<div class="card">
+    <div><h3>${esc(p.name)}</h3><span class="k">${p.handle ? '@' + esc(p.handle) + ' · ' : ''}${p.source === 'testament' ? 'digital testament' : 'inferred from public timeline'}</span></div>
+    <div>${via}${p.active ? '' : '<span class="pill bad">consent withdrawn</span>'}${p.rings ? `<span class="pill dim">${p.rings} experiences returned</span>` : ''}</div>
+    <p>${esc(p.blurb)}</p>
+    <div>${p.topics.map(t => `<span class="pill dim">${esc(t)}</span>`).join('')}</div>
+    <div class="end">
+      <div class="price" style="white-space:nowrap">${esc(p.pricePerDay)} ETH<span class="k"> / day</span></div>
+      <div class="k">fees go to the ${p.payeeIsAgent ? 'agent' : 'person'}</div>
+      <select style="margin-top:10px" aria-label="License term" data-term="${p.id}">${terms(p).map(d => `<option value="${d}">${span(d)} · ${eth(BigInt(p.priceWei) * BigInt(d))} ETH</option>`).join('')}</select>
+      <div class="row" style="margin-top:8px">
+        <input style="width:84px" type="number" min="1" max="500" value="1" aria-label="Quantity" data-qty="${p.id}">
+        <button class="grow" data-add="${p.id}" ${buyable ? '' : 'disabled'}>Add to cart</button>
+      </div>
+      ${cfg.onchain && !p.chainId ? '<div class="k" style="margin-top:8px">awaiting on-chain registration</div>' : ''}
+    </div></div>`;
+}
+function viewMarket() {
+  app.innerHTML = `
+    <h1>Cast real people as the characters in your world.</h1>
+    <p class="lead">Every persona here is a digital agent of an actual person who signed a license to be simulated. Buy a note, plug it into your world, and the agent lives there until the note expires. The fee goes to the person, or to the agent itself.</p>
+    ${cfg.onchain ? '' : '<div class="note"><b>Simulated ledger.</b> No contract is configured, so no money moves and a note is a bearer key rather than a token. The rules match the on-chain contract.</div>'}
+    <h2>Personas</h2>
+    <div class="grid">${personas.map(personaCard).join('') || '<p>No personas listed yet.</p>'}</div>
+    <div id="cart"></div>`;
+  app.onclick = e => {
+    const id = e.target.dataset.add;
+    if (!id) return;
+    const days = +$(`[data-term="${id}"]`).value, qty = Math.max(1, Math.min(500, +$(`[data-qty="${id}"]`).value || 1));
+    const line = cart.find(c => c.personaId === id && c.termDays === days);
+    if (line) line.qty = Math.min(500, line.qty + qty); else cart.push({personaId: id, termDays: days, qty});
+    saveCart();
+  };
+  drawCart();
+}
+function drawCart() {
+  const el = $('#cart');
+  if (!el) return;
+  cart = cart.filter(c => personas.some(p => p.id === c.personaId));
+  if (!cart.length) { el.innerHTML = ''; return; }
+  let total = 0n, count = 0;
+  const rows = cart.map((c, i) => {
+    const p = personas.find(x => x.id === c.personaId), cost = BigInt(p.priceWei) * BigInt(c.termDays) * BigInt(c.qty);
+    total += cost; count += c.qty;
+    return `<tr><td>${c.qty} ×</td><td>${esc(p.name)}</td><td>${span(c.termDays)}</td><td class="mono">${eth(cost)} ETH</td><td><button class="x" data-rm="${i}" aria-label="Remove">×</button></td></tr>`;
+  }).join('');
+  el.innerHTML = `<div class="cart">
+    <div class="tw"><table>${rows}</table></div>
+    <label class="check"><input type="checkbox" id="accept"><span>I accept the <a href="#/legal/customer">NPC Customer License</a>. The note is the license: whoever holds it is bound by it, and it ends on the expiration date.</span></label>
+    <div class="row"><span class="price grow">${count} note${count > 1 ? 's' : ''} · ${eth(total)} ETH</span>
+      <button class="ghost" id="clear">Clear</button><button id="buy">${cfg.onchain ? 'Pay from wallet' : 'Issue notes'}</button></div>
+    <div id="buymsg"></div></div>`;
+  el.onclick = async e => {
+    if (e.target.dataset.rm) { cart.splice(+e.target.dataset.rm, 1); return saveCart(); }
+    if (e.target.id === 'clear') { cart = []; return saveCart(); }
+    if (e.target.id !== 'buy') return;
+    const msg = $('#buymsg');
+    if (!$('#accept').checked) { msg.innerHTML = '<div class="note bad">Accept the Customer License to continue.</div>'; return; }
+    e.target.disabled = true;
+    try {
+      const got = cfg.onchain ? await chainCheckout() : (await api('checkout', {items: cart, acceptTerms: true})).notes;
+      store.set('notes', [...store.get('notes', []), ...got]);
+      cart = []; store.set('cart', cart);
+      location.hash = '#/notes';
+    } catch (err) { msg.innerHTML = `<div class="note bad">${esc(err.message)}</div>`; e.target.disabled = false; }
+  };
+}
+
+// ---- wallet (on-chain mode only) -----------------------------------------
+async function wallet() {
+  if (!window.ethereum) throw new Error('No browser wallet found.');
+  const [from] = await ethereum.request({method: 'eth_requestAccounts'});
+  if (parseInt(await ethereum.request({method: 'eth_chainId'}), 16) !== cfg.chainId) throw new Error(`Switch your wallet to chain ${cfg.chainId}.`);
+  return from;
+}
+async function chainCheckout() {
+  const from = await wallet(), w = v => BigInt(v).toString(16).padStart(64, '0');
+  const ids = [], days = []; let value = 0n;
+  for (const c of cart) {
+    const p = personas.find(x => x.id === c.personaId);
+    for (let i = 0; i < c.qty; i++) { ids.push(p.chainId); days.push(c.termDays); value += BigInt(p.priceWei) * BigInt(c.termDays); }
+  }
+  const n = ids.length;
+  const data = cfg.selIssue + w(from) + w(96) + w(128 + 32 * n) + w(n) + ids.map(w).join('') + w(n) + days.map(w).join('');
+  const hash = await ethereum.request({method: 'eth_sendTransaction', params: [{from, to: cfg.contract, data, value: '0x' + value.toString(16)}]});
+  for (let tries = 0; tries < 90; tries++) {
+    const rc = await ethereum.request({method: 'eth_getTransactionReceipt', params: [hash]});
+    if (rc) {
+      if (rc.status !== '0x1') throw new Error('The transaction reverted.');
+      return rc.logs.filter(l => l.topics[0] === cfg.topicIssued).map(l => ({id: BigInt(l.topics[1]).toString()}));
+    }
+    await new Promise(r => setTimeout(r, 2000));
+  }
+  throw new Error('Still waiting for the transaction. Add the note by id once it confirms.');
+}
+async function soulUrl(n) {
+  if (!cfg.onchain) return `/api/soul/${n.id}?key=${encodeURIComponent(n.key)}`;
+  const from = await wallet(), ts = Math.floor(Date.now() / 1000);
+  const hex = '0x' + [...new TextEncoder().encode(`cast-soul:${n.id}:${ts}`)].map(b => b.toString(16).padStart(2, '0')).join('');
+  const sig = await ethereum.request({method: 'personal_sign', params: [hex, from]});
+  return `/api/soul/${n.id}?ts=${ts}&sig=${sig}`;
+}
+
+// ---- notes ---------------------------------------------------------------
+async function viewNotes() {
+  const mine = store.get('notes', []);
+  app.innerHTML = `<h1>My notes</h1>
+    <p class="lead">Each note is one license for one persona in one world at a time. Whoever holds the note holds the license.</p>
+    <div class="grid" id="notes" style="margin-top:24px">${mine.length ? '' : '<p>No notes yet. <a href="#/">Browse the market.</a></p>'}</div>
+    <h2>Add a note someone gave you</h2>
+    <div class="row"><input id="nid" placeholder="note id" style="max-width:130px" aria-label="Note id">
+      ${cfg.onchain ? '' : '<input id="nkey" class="grow" placeholder="note key" aria-label="Note key">'}<button id="addnote" class="ghost">Add</button></div>
+    <div id="notemsg"></div>`;
+  const stats = await Promise.all(mine.slice(0, 300).map(n => api('verify/' + n.id).catch(() => null)));
+  $('#notes').innerHTML = mine.map((n, i) => {
+    const s = stats[i];
+    if (!s) return `<div class="card"><h3>Note #${esc(n.id)}</h3><p>Not found on this ledger.</p><button class="ghost" data-forget="${i}">Remove</button></div>`;
+    const left = Math.ceil((s.expiresAt - Date.now() / 1000) / 86400);
+    return `<div class="card">
+      <div><h3>${esc(s.persona)}</h3><span class="k">note #${esc(n.id)}</span></div>
+      <div><span class="pill ${s.valid ? 'ok' : 'bad'}">${esc(s.status)}</span><span class="pill dim">${s.valid ? `${left} day${left === 1 ? '' : 's'} left` : 'license ended'}</span></div>
+      <p>Expires ${date(s.expiresAt)}. Terms <span class="mono">${short(s.termsHash)}</span></p>
+      <div class="row end">
+        <button data-soul="${i}" ${s.valid ? '' : 'disabled'}>Character file</button>
+        ${cfg.onchain ? '' : `<button class="ghost" data-url="${i}" ${s.valid ? '' : 'disabled'}>Copy plug-in URL</button><button class="ghost" data-give="${i}">Hand over</button>`}
+      </div><div data-out="${i}"></div></div>`;
+  }).join('') || $('#notes').innerHTML;
+  app.onclick = async e => {
+    const d = e.target.dataset, say = (i, html) => { $(`[data-out="${i}"]`).innerHTML = html; };
+    try {
+      if (d.soul) {
+        const n = mine[+d.soul], r = await fetch(await soulUrl(n)), text = await r.text();
+        if (!r.ok) throw new Error(JSON.parse(text).error);
+        const a = Object.assign(document.createElement('a'), {href: URL.createObjectURL(new Blob([text], {type: 'application/json'})), download: `cast-note-${n.id}.character.json`});
+        a.click(); URL.revokeObjectURL(a.href);
+        say(d.soul, '<div class="note">Downloaded. Confidential: delete it when the note expires.</div>');
+      } else if (d.url) {
+        const n = mine[+d.url], url = location.origin + await soulUrl(n);
+        await navigator.clipboard.writeText(url).catch(() => {});
+        say(d.url, `<div class="keybox">${esc(url)}</div><p class="k" style="margin-top:6px">Your world fetches the character from this URL until the note expires. Anyone with the URL holds the note.</p>`);
+      } else if (d.give) {
+        const n = mine[+d.give];
+        if (!confirm(`Hand over note #${n.id}? Your key stops working and you lose the license.`)) return;
+        const out = await api(`notes/${n.id}/transfer`, {key: n.key});
+        mine.splice(+d.give, 1); store.set('notes', mine);
+        e.target.closest('.card').innerHTML = `<h3>Note #${esc(n.id)} handed over</h3><p>Give the new holder this id and key. It is shown once.</p><div class="keybox">id ${esc(out.id)}<br>key ${esc(out.key)}</div>`;
+      } else if (d.forget) { mine.splice(+d.forget, 1); store.set('notes', mine); viewNotes(); }
+      else if (e.target.id === 'addnote') {
+        const id = $('#nid').value.trim(), key = cfg.onchain ? undefined : $('#nkey').value.trim();
+        await api('verify/' + encodeURIComponent(id));
+        if (mine.some(n => n.id === id)) throw new Error('That note is already in your list.');
+        store.set('notes', [...mine, {id, key}]); viewNotes();
+      }
+    } catch (err) { ($('[data-out="' + (d.soul ?? d.url ?? d.give) + '"]') || $('#notemsg')).innerHTML = `<div class="note bad">${esc(err.message)}</div>`; }
+  };
+}
+
+// ---- verify --------------------------------------------------------------
+function viewVerify() {
+  app.innerHTML = `<h1>Verify a note</h1>
+    <p class="lead">A world operator checks a note before seating its character. Anyone can ask whether a note is live.</p>
+    <div class="row" style="margin-top:20px"><input id="vid" placeholder="note id" style="max-width:160px" aria-label="Note id"><button id="vgo">Check</button></div>
+    <div id="vout" style="margin-top:18px"></div>
+    <h2>For world operators</h2>
+    <div class="doc"><p><code>GET /api/verify/&lt;note&gt;</code> returns whether the note is live, the persona, and the expiration time.</p>
+    <p><code>GET /api/soul/&lt;note&gt;</code> returns the character file (ElizaOS format) to whoever proves they hold a live note${cfg.onchain ? ': sign the message <code>cast-soul:&lt;note&gt;:&lt;unix time&gt;</code> with the holding wallet and pass <code>ts</code> and <code>sig</code>' : ': pass the note key as <code>key</code>'}. It stops answering when the note expires.</p>
+    <p><code>POST /api/experience/&lt;note&gt;</code> with <code>{"entries": [...]}</code> returns what the character said, did, and learned to the person it simulates.</p></div>`;
+  $('#vgo').onclick = async () => {
+    try {
+      const s = await api('verify/' + encodeURIComponent($('#vid').value.trim()));
+      $('#vout').innerHTML = `<div class="card"><div><h3>${esc(s.persona)}</h3><span class="k">note #${esc(s.id)} · ${esc(s.mode)}</span></div>
+        <div><span class="pill ${s.valid ? 'ok' : 'bad'}">${esc(s.status)}</span></div>
+        <div class="tw"><table><tr><td>Issued</td><td>${date(s.issuedAt)}</td></tr><tr><td>Expires</td><td>${date(s.expiresAt)}</td></tr>
+        ${s.licensee ? `<tr><td>Licensee</td><td class="mono">${esc(s.licensee)}</td></tr>` : ''}<tr><td>Terms hash</td><td class="mono">${esc(s.termsHash)}</td></tr></table></div></div>`;
+    } catch (err) { $('#vout').innerHTML = `<div class="note bad">${esc(err.message)}</div>`; }
+  };
+}
+
+// ---- legal ---------------------------------------------------------------
+async function viewLegal(which) {
+  const likeness = which === 'likeness';
+  app.innerHTML = `<div class="row" style="margin-bottom:18px">
+    <a class="pill ${likeness ? 'dim' : ''}" href="#/legal/customer">NPC Customer License</a>
+    <a class="pill ${likeness ? '' : 'dim'}" href="#/legal/likeness">Persona and Likeness License</a>
+    <a class="pill dim" href="/legal/drafting-notes.md" target="_blank" rel="noopener">Drafting notes</a></div><div class="doc" id="doc">Loading…</div>`;
+  const a = await api('agreement/' + (likeness ? 'likeness' : 'customer'));
+  $('#doc').innerHTML = md(a.markdown) + (a.hash ? `<p class="k" style="margin-top:20px">SHA-256 ${esc(a.hash)}</p>` : '');
+}
+
+// ---- list yourself -------------------------------------------------------
+let character = null, draft = null;
+function viewList(query) {
+  const err = new URLSearchParams(query).get('error');
+  app.innerHTML = `<h1>List yourself as a character.</h1>
+    <p class="lead">You sign a license, set a daily fee, and worlds can cast your digital agent for a fixed time. You keep ownership, you can stop new sales whenever you like, and what the agent learns comes back to you.</p>
+    ${err ? `<div class="note bad">${esc(err)}</div>` : ''}
+    <form id="f" autocomplete="off">
+    <h2>1 · Where the agent comes from</h2>
+    <div class="choice">
+      <label><input type="radio" name="source" value="inferred" checked><b>My public X timeline</b><span>The agent is inferred from what you have posted. You sign with that X account, which proves it is yours.</span></label>
+      <label><input type="radio" name="source" value="testament"><b>My digital testament</b><span>Upload the character file compiled from your Digital Corpus. Sealed messages and secrets are stripped before it is licensed.</span></label>
+    </div>
+    <div class="two">
+      <div><label for="principalName">Your legal name</label><input id="principalName" required maxlength="80"></div>
+      <div data-src="inferred"><label for="handle">X handle</label><input id="handle" placeholder="@handle" maxlength="16"></div>
+      <div data-src="testament" hidden><label for="file">Character file (.json)</label><input id="file" type="file" accept=".json,application/json"></div>
+    </div>
+    <div data-src="inferred">
+      <label for="bio">One-line bio</label><input id="bio" maxlength="300">
+      <label for="posts">Sample posts, one per line (optional)</label><textarea id="posts" placeholder="Paste posts you wrote. Leave out other people's."></textarea>
+    </div>
+    <label for="taboos">Topics the agent must decline, one per line (optional)</label><textarea id="taboos" style="min-height:70px"></textarea>
+
+    <h2>2 · Price and term</h2>
+    <div class="two">
+      <div><label for="price">Fee per note per day (ETH)</label><input id="price" inputmode="decimal" value="0.002" required></div>
+      <div><label for="maxTerm">Longest note you will sell (days)</label><input id="maxTerm" type="number" min="1" max="${cfg.maxTermDays}" value="365" required></div>
+    </div>
+    <div class="note" id="tail"></div>
+
+    <h2>3 · Where the money goes</h2>
+    <div class="choice">
+      <label><input type="radio" name="payee" value="principal" checked><b>To me</b><span>Fees are credited to your own wallet.</span></label>
+      <label><input type="radio" name="payee" value="agent"><b>To the agent</b><span>Fees are credited to a wallet the agent operates, to pay for its own thinking, hosting, and life in the world. Legally the assets remain yours.</span></label>
+    </div>
+    <div class="two">
+      <div><label for="payeeAddress">Payee wallet</label><input id="payeeAddress" placeholder="0x…" required maxlength="42"></div>
+      <div><label for="controllerAddress">Controller wallet (yours)</label><input id="controllerAddress" placeholder="0x…" required maxlength="42"></div>
+    </div>
+    <div style="margin-top:22px"><button>Review the license</button></div>
+    <div id="fmsg"></div>
+    </form>
+    <div id="sign"></div>`;
+  const f = $('#f');
+  const sync = () => {
+    const src = f.source.value, days = +$('#maxTerm').value || 0;
+    for (const el of f.querySelectorAll('[data-src]')) el.hidden = el.dataset.src !== src;
+    $('#tail').innerHTML = `A buyer can hold a note for up to <b>${span(days)}</b>. You can stop new sales at any moment, but notes already sold keep running until they expire, including after your death. Choose the longest term you are prepared to be bound by.`;
+  };
+  f.oninput = sync; sync();
+  $('#file').onchange = async e => {
+    character = null;
+    try { character = JSON.parse(await e.target.files[0].text()); }
+    catch { $('#fmsg').innerHTML = '<div class="note bad">That file is not valid JSON.</div>'; }
+  };
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const lines = id => $(id).value.split('\n').map(s => s.trim()).filter(Boolean);
+    try {
+      if (f.source.value === 'testament' && !character) throw new Error('Choose your character file.');
+      draft = await api('drafts', {
+        source: f.source.value, principalName: $('#principalName').value, handle: $('#handle').value,
+        bio: $('#bio').value, samplePosts: lines('#posts'), taboos: lines('#taboos'),
+        character, fileName: $('#file').files[0]?.name, pricePerDay: $('#price').value.trim(),
+        maxTermDays: $('#maxTerm').value, payee: f.payee.value,
+        payeeAddress: $('#payeeAddress').value.trim(), controllerAddress: $('#controllerAddress').value.trim(),
+      });
+      $('#fmsg').innerHTML = '';
+      drawSign();
+    } catch (err) { $('#fmsg').innerHTML = `<div class="note bad">${esc(err.message)}</div>`; }
+  };
+}
+function drawSign() {
+  const needX = draft.requiredProvider === 'x';
+  const live = cfg.providers.filter(p => !needX || p.id === 'x');
+  const el = $('#sign');
+  el.innerHTML = `<h2>4 · Read and sign</h2>
+    <div class="doc scroll">${md(draft.markdown)}</div>
+    ${cfg.affirmations.map((a, i) => `<label class="check"><input type="checkbox" data-aff="${i}"><span>${esc(a)}</span></label>`).join('')}
+    <div class="row" style="margin-top:14px">
+      ${live.map(p => `<button data-prov="${p.id}" disabled>Sign with ${esc(p.label)}</button>`).join('')}
+    </div>
+    ${live.length ? '' : `<div class="note">${needX ? 'Signing with X is not configured on this server.' : 'No identity provider is configured on this server.'} Set <span class="mono">${needX ? 'X_CLIENT_ID' : 'X_CLIENT_ID or GOOGLE_CLIENT_ID'}</span> to enable real signatures.</div>`}
+    ${cfg.devSigner ? `<div class="note bad"><b>Development signer.</b> Records a typed name with no identity check. The listing is marked unverified. Local testing only.
+      <div class="row" style="margin-top:10px"><input id="devname" class="grow" placeholder="type your name to sign" aria-label="Name to sign as"><button class="ghost" id="devsign" disabled>Sign (dev)</button></div></div>` : ''}
+    <div id="smsg"></div>`;
+  const ok = () => [...el.querySelectorAll('[data-aff]')].every(c => c.checked);
+  el.onchange = () => { for (const b of el.querySelectorAll('button')) b.disabled = !ok(); };
+  el.onclick = async e => {
+    if (e.target.dataset.prov) location.href = `/api/sign/start?provider=${e.target.dataset.prov}&draft=${encodeURIComponent(draft.draftId)}&token=${encodeURIComponent(draft.token)}&affirm=1`;
+    if (e.target.id !== 'devsign') return;
+    try {
+      const out = await api('sign/dev', {draft: draft.draftId, token: draft.token, name: $('#devname').value, affirm: true});
+      location.hash = `#/signed/${out.personaId}/${out.controllerKey}`;
+    } catch (err) { $('#smsg').innerHTML = `<div class="note bad">${esc(err.message)}</div>`; }
+  };
+  el.scrollIntoView({behavior: 'smooth'});
+}
+function viewSigned(id, key) {
+  const mine = store.get('listings', []);
+  if (key && !mine.some(l => l.id === id)) store.set('listings', [...mine, {id, key}]);
+  history.replaceState(null, '', '#/mine');
+  viewMine(id);
+}
+
+// ---- my listings ---------------------------------------------------------
+function viewMine(fresh) {
+  const mine = store.get('listings', []).map(l => ({...l, p: personas.find(p => p.id === l.id)})).filter(l => l.p);
+  app.innerHTML = `<h1>My listings</h1>
+    ${fresh ? '<div class="note"><b>Signed and listed.</b> The controller key for this listing is saved in this browser. It is the only way to manage the listing from this site, so keep this browser profile or copy the key.</div>' : ''}
+    <div class="grid" style="margin-top:20px">${mine.map(({p, key}) => `<div class="card">
+      <div><h3>${esc(p.name)}</h3><span class="k">listing ${esc(p.id)} · ${p.sold} notes sold · ${p.rings} experiences returned</span></div>
+      <div><span class="pill ${p.active ? 'ok' : 'bad'}">${p.active ? 'accepting licenses' : 'consent withdrawn'}</span><span class="pill dim">fees to the ${p.payeeIsAgent ? 'agent' : 'person'}</span></div>
+      <div class="tw"><table><tr><td>Fee</td><td class="mono">${esc(p.pricePerDay)} ETH / day</td></tr><tr><td>Longest note</td><td>${span(p.maxTermDays)}</td></tr>
+        <tr><td>Character</td><td class="mono">${short(p.soulHash)}</td></tr><tr><td>Consent</td><td class="mono">${short(p.consentHash)}</td></tr></table></div>
+      <div class="row end"><button class="${p.active ? 'ghost' : ''}" data-act="${p.id}" data-to="${p.active ? '' : '1'}">${p.active ? 'Withdraw consent' : 'Resume licensing'}</button>
+        <button class="ghost" data-pay="${p.id}" data-to="${p.payeeIsAgent ? 'principal' : 'agent'}">Send fees to ${p.payeeIsAgent ? 'me' : 'the agent'}</button></div>
+      <details><summary class="k">controller key</summary><div class="keybox" style="margin-top:6px">${esc(key)}</div></details>
+    </div>`).join('') || '<p>You have no listings in this browser. <a href="#/list">List yourself.</a></p>'}</div>
+    ${cfg.onchain ? '<div class="note">On-chain, these switches are transactions from your controller wallet: <span class="mono">setActive</span>, <span class="mono">setPayee</span>, <span class="mono">setTerms</span>.</div>' : ''}
+    <div id="mmsg"></div>`;
+  app.onclick = async e => {
+    const d = e.target.dataset, id = d.act || d.pay;
+    if (!id) return;
+    if (d.act && !d.to && !confirm('Withdraw consent? No new notes or renewals will be sold. Notes already sold run until they expire.')) return;
+    try {
+      const key = mine.find(l => l.id === id).key;
+      const p = await api(`personas/${id}/control`, d.act ? {controllerKey: key, active: !!d.to} : {controllerKey: key, payee: d.to});
+      personas = personas.map(x => x.id === id ? p : x);
+      viewMine();
+    } catch (err) { $('#mmsg').innerHTML = `<div class="note bad">${esc(err.message)}</div>`; }
+  };
+}
+
+// ---- router --------------------------------------------------------------
+async function route() {
+  app.onclick = null;
+  const [path, query = ''] = location.hash.replace(/^#\/?/, '').split('?');
+  const seg = path.split('/');
+  for (const a of document.querySelectorAll('#nav a')) a.classList.toggle('on', a.getAttribute('href').slice(2).split('/')[0] === seg[0]);
+  window.scrollTo(0, 0);
+  if (['', 'mine', 'signed'].includes(seg[0])) personas = await api('personas');
+  if (seg[0] === 'list') viewList(query);
+  else if (seg[0] === 'notes') viewNotes();
+  else if (seg[0] === 'mine') viewMine();
+  else if (seg[0] === 'signed') viewSigned(seg[1], seg[2]);
+  else if (seg[0] === 'verify') viewVerify();
+  else if (seg[0] === 'legal') viewLegal(seg[1]);
+  else viewMarket();
+}
+(async () => {
+  try {
+    cfg = await api('config');
+    $('#foot').textContent = `v${cfg.version} · ${cfg.onchain ? 'contract ' + cfg.contract : 'simulated ledger'} · customer terms ${short(cfg.termsHash)}`;
+    addEventListener('hashchange', route);
+    await route();
+  } catch (err) { app.innerHTML = `<div class="note bad">${esc(err.message)}</div>`; }
+})();
+</script>
+</body>
+</html>
