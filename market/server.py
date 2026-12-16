@@ -3,16 +3,20 @@
 
 Stdlib only, like the rest of the repo:
 
-    python3 market/server.py                 # http://localhost:8790
+    python3 market/server.py                 # http://localhost:8790  (/world is the demo world)
     python3 market/server.py register-cmd 4  # print the on-chain registration
     python3 market/server.py link 4 1        # bind listing 4 to on-chain id 1
 
 Two modes. With no CAST_CONTRACT set the server keeps a *simulated ledger*
 that follows the same rules as constellation/src/NPCLicense.sol: a note is a
-bearer key instead of a token, and no money moves. With CAST_CONTRACT and
+secret key instead of a token, and no money moves. With CAST_CONTRACT and
 CAST_RPC set, notes are real tokens: the browser wallet pays the contract,
 and the server releases a character file only to the address the contract
 names as licensee.
+
+Both follow the consent form in consent/: fees are earned by the day, the
+person can withdraw at any time and everything ends within thirty days with
+refunds, consent expires unless renewed, and nothing personal goes on-chain.
 
 Environment:
     MARKET_HOST / MARKET_PORT / MARKET_BASE_URL / MARKET_DATA
@@ -47,6 +51,11 @@ FEE_BPS = 500
 MAX_BODY = 4 * 1024 * 1024
 MAX_TERM_DAYS = 36500
 EXPERIENCE_GRACE = 30 * 86400
+WIND_DOWN = 30 * 86400      # consent form 11.2: running notes end within 30 days
+PURGE_AFTER = 30 * 86400    # ...and the character is deleted 30 days after that
+CONSENT_DAYS = 730          # consent form 11.5: a term, never forever
+RESALE_BPS = 500            # share of each resale paid to the person
+MAX_PAYEES = 8
 
 HOST = os.environ.get("MARKET_HOST", "127.0.0.1")
 PORT = int(os.environ.get("MARKET_PORT", "8790"))
@@ -55,6 +64,7 @@ BASE_URL = os.environ.get("MARKET_BASE_URL", f"http://localhost:{PORT}").rstrip(
 CONTRACT = os.environ.get("CAST_CONTRACT", "")
 RPC = os.environ.get("CAST_RPC", "")
 CHAIN_ID = int(os.environ.get("CAST_CHAIN_ID", "8453"))
+EXCHANGE = os.environ.get("CAST_EXCHANGE", "")
 ONCHAIN = bool(CONTRACT and RPC)
 
 PROVIDERS = {
@@ -168,7 +178,7 @@ def load():
     if path.exists():
         DB.update(json.loads(path.read_text()))
         return
-    DB.update({"personas": {}, "drafts": {}, "notes": {}, "owed": {},
+    DB.update({"personas": {}, "drafts": {}, "notes": {}, "asks": {}, "sales": [],
                "nextPersona": 1, "nextNote": 1})
     seed()
     save()
@@ -187,6 +197,12 @@ def customer_terms_hash() -> str:
     return sha256(customer_license())
 
 
+def payee_text(payees) -> str:
+    return "; ".join(
+        f"{format(x['bps'] / 100, 'g')}% to {x['to']}" + (" (the agent)" if x.get("agent") else "")
+        for x in payees)
+
+
 def likeness_license(d: dict, signer: str) -> str:
     fields = {
         "version": VERSION,
@@ -198,10 +214,9 @@ def likeness_license(d: dict, signer: str) -> str:
         "soul_hash": d["soulHash"],
         "price_per_day": wei_to_eth(d["priceWei"]),
         "max_term_days": str(d["maxTermDays"]),
-        "payee_label": "Agent (a wallet operated by the Persona)" if d["payeeIsAgent"]
-        else "Principal",
-        "payee_address": d["payeeAddress"],
+        "payees": payee_text(d["payees"]),
         "controller_address": d["controllerAddress"],
+        "consent_days": str(CONSENT_DAYS),
         "fee_pct": format(FEE_BPS / 100, "g"),
         "taboos": "; ".join(d["taboos"]) or "None listed",
         "signer": signer,
@@ -279,6 +294,25 @@ def blurb_of(c: dict) -> str:
 
 
 # ------------------------------------------------------------------ drafts
+def split_payees(first: str, agent: bool, split) -> list:
+    """The person's share, divided: the first payee takes what the others
+    leave. Percentages become basis points totalling 10000."""
+    others = []
+    for row in split or []:
+        need(isinstance(row, dict) and ADDR.match(str(row.get("to", ""))),
+             "each extra payee needs a 0x wallet address")
+        try:
+            bps = int(Decimal(str(row.get("pct"))) * 100)
+        except (InvalidOperation, ValueError):
+            raise Bad("each extra payee needs a percentage")
+        need(0 < bps < 10000, "each extra payee's percentage must be between 0 and 100")
+        others.append({"to": row["to"], "bps": bps, "agent": False})
+    need(len(others) < MAX_PAYEES, f"at most {MAX_PAYEES} payees")
+    rest = 10000 - sum(x["bps"] for x in others)
+    need(rest > 0, "extra payees cannot take the whole share")
+    return [{"to": first, "bps": rest, "agent": agent}] + others
+
+
 def create_draft(body: dict) -> dict:
     source = body.get("source")
     need(source in ("inferred", "testament"), "source must be inferred or testament")
@@ -289,10 +323,13 @@ def create_draft(body: dict) -> dict:
     except (TypeError, ValueError):
         raise Bad("maximum term must be a whole number of days")
     need(1 <= max_term <= MAX_TERM_DAYS, f"maximum term must be 1 to {MAX_TERM_DAYS} days")
+    need(max_term <= CONSENT_DAYS,
+         f"a note cannot outlast the consent term, which is {CONSENT_DAYS} days")
     payee = body.get("payee")
     need(payee in ("principal", "agent"), "payee must be principal or agent")
     for field in ("payeeAddress", "controllerAddress"):
         need(ADDR.match(str(body.get(field, ""))), f"{field} must be a 0x wallet address")
+    payees = split_payees(body["payeeAddress"], payee == "agent", body.get("split"))
     principal = clean(body.get("principalName"), 80)
     need(principal, "your name is required")
 
@@ -320,8 +357,7 @@ def create_draft(body: dict) -> dict:
         "principalName": principal, "sourceRef": source_ref, "requiredProvider": required,
         "character": character, "soulHash": sha256(soul), "taboos": taboos,
         "priceWei": str(price), "maxTermDays": max_term,
-        "payeeIsAgent": payee == "agent",
-        "payeeAddress": body["payeeAddress"], "controllerAddress": body["controllerAddress"],
+        "payees": payees, "controllerAddress": body["controllerAddress"],
     }
     with LOCK:
         cutoff = now() - 86400
@@ -342,8 +378,8 @@ AFFIRMATIONS = [
     "I am the person this persona simulates, or the Digital Executor authorized "
     "under that person's will, and I am at least 18.",
     "I have read the Persona and Likeness License and agree to it.",
-    "I understand that notes already sold run until they expire even if I "
-    "withdraw consent.",
+    "I understand that I can withdraw at any time, that everything then ends "
+    "within 30 days, and that my consent lasts two years unless I renew it.",
     "I have had the opportunity to consult a lawyer of my choosing.",
 ]
 
@@ -368,31 +404,43 @@ def finalize(d: dict, identity: dict, ip: str, ua: str) -> dict:
         "soulHash": d["soulHash"],
     }
     consent_hash = sha256(canonical(record))
+    # Only salted commitments are ever published or put on-chain. Deleting the
+    # signature record deletes the salt, and the commitments become noise.
+    salt = secrets.token_hex(16)
     controller_key = secrets.token_urlsafe(24)
     with LOCK:
         pid = str(DB["nextPersona"])
         DB["nextPersona"] += 1
-        DB["personas"][pid] = {
-            "id": pid, "name": d["name"], "handle": d["handle"], "source": d["source"],
-            "sourceRef": d["sourceRef"], "blurb": blurb_of(d["character"]),
-            "topics": [clean(t, 40) for t in (d["character"].get("topics") or [])[:6]],
-            "priceWei": d["priceWei"], "maxTermDays": d["maxTermDays"],
-            "payeeIsAgent": d["payeeIsAgent"], "payeeAddress": d["payeeAddress"],
-            "controllerAddress": d["controllerAddress"], "active": True,
-            "taboos": d["taboos"], "soulHash": d["soulHash"], "consentHash": consent_hash,
-            "signedVia": identity["provider"], "signedAs": identity["handle"],
-            "signedAt": record["signedAt"], "controllerKeyHash": sha256(controller_key),
-            "chainId": None, "sold": 0, "experience": [], "specimen": False,
-        }
+        DB["personas"][pid] = new_persona(
+            pid, d["character"], source=d["source"], handle=d["handle"],
+            sourceRef=d["sourceRef"], priceWei=d["priceWei"], maxTermDays=d["maxTermDays"],
+            payees=d["payees"], controllerAddress=d["controllerAddress"], taboos=d["taboos"],
+            formHash=sha256(template("likeness-license")),
+            consentCommit=sha256(salt + consent_hash),
+            characterCommit=sha256(salt + d["soulHash"]),
+            signedVia=identity["provider"], signedAs=identity["handle"],
+            controllerKeyHash=sha256(controller_key))
         sig_dir = DATA / "signatures"
         sig_dir.mkdir(parents=True, exist_ok=True)
         (sig_dir / f"{pid}.json").write_text(json.dumps(
-            {"record": record, "consentHash": consent_hash, "text": text}, indent=1))
+            {"record": record, "consentHash": consent_hash, "salt": salt, "text": text},
+            indent=1))
         (DATA / "souls").mkdir(parents=True, exist_ok=True)
         (DATA / "souls" / f"{pid}.json").write_text(canonical(d["character"]))
         DB["drafts"].pop(d["id"], None)
         save()
     return {"personaId": pid, "controllerKey": controller_key}
+
+
+def new_persona(pid, character, **f) -> dict:
+    return {
+        "id": pid, "name": clean(character["name"], 80), "blurb": blurb_of(character),
+        "topics": [clean(t, 40) for t in (character.get("topics") or [])[:6]],
+        "feeBps": FEE_BPS, "signedAt": now(), "consentEnds": now() + CONSENT_DAYS * 86400,
+        "paused": False, "suspended": False, "withdrawnAt": 0, "endsAt": 0, "deleted": False,
+        "chainId": None, "sold": 0, "royaltyWei": "0", "experience": [], "specimen": False,
+        **f,
+    }
 
 
 def seed():
@@ -402,7 +450,7 @@ def seed():
     seeds.insert(0, {
         "character": public_edition(art), "source": "testament", "handle": "",
         "sourceRef": "examples/character.example.json", "pricePerDay": "0.004",
-        "maxTermDays": 3650, "payeeIsAgent": True,
+        "maxTermDays": 730, "payeeIsAgent": True,
         "taboos": ["The 1981 grounding inquiry", "Politics after 1998",
                    "Details of the estate"],
     })
@@ -413,33 +461,93 @@ def seed():
         soul = canonical(s["character"])
         (DATA / "souls" / f"{pid}.json").write_text(soul)
         addr = "0x" + sha256("specimen" + pid)[:40]
-        DB["personas"][pid] = {
-            "id": pid, "name": s["character"]["name"], "handle": s["handle"],
-            "source": s["source"], "sourceRef": s["sourceRef"],
-            "blurb": blurb_of(s["character"]),
-            "topics": (s["character"].get("topics") or [])[:6],
-            "priceWei": str(eth_to_wei(s["pricePerDay"])), "maxTermDays": s["maxTermDays"],
-            "payeeIsAgent": s["payeeIsAgent"], "payeeAddress": addr,
-            "controllerAddress": addr, "active": True, "taboos": s["taboos"],
-            "soulHash": sha256(soul), "consentHash": "", "signedVia": "specimen",
-            "signedAs": "", "signedAt": now(), "controllerKeyHash": "",
-            "chainId": None, "sold": 0, "experience": [], "specimen": True,
-        }
+        DB["personas"][pid] = new_persona(
+            pid, s["character"], source=s["source"], handle=s["handle"],
+            sourceRef=s["sourceRef"], priceWei=str(eth_to_wei(s["pricePerDay"])),
+            maxTermDays=s["maxTermDays"],
+            payees=[{"to": addr, "bps": 10000, "agent": s["payeeIsAgent"]}],
+            controllerAddress=addr, taboos=s["taboos"], formHash="", consentCommit="",
+            characterCommit=sha256(soul), signedVia="specimen", signedAs="",
+            controllerKeyHash="", specimen=True)
+
+
+# ------------------------------------------- the rules, as NPCLicense has them
+def is_open(p: dict) -> bool:
+    return (not p["paused"] and not p["suspended"] and not p["endsAt"]
+            and now() < p["consentEnds"])
+
+
+def status_of(p: dict) -> str:
+    if p["withdrawnAt"]:
+        return "withdrawn"
+    if p["endsAt"]:
+        return "stopped"
+    if now() >= p["consentEnds"]:
+        return "expired"
+    return "paused" if p["paused"] or p["suspended"] else "open"
+
+
+def end_of(n: dict) -> int:
+    stop = DB["personas"][n["personaId"]]["endsAt"]
+    return min(stop, n["expiresAt"]) if stop else n["expiresAt"]
+
+
+def earned(n: dict) -> int:
+    stop = n["expiresAt"] if n["revoked"] else end_of(n)
+    t = min(now(), stop)
+    return int(n["paidWei"]) * (t - n["issuedAt"]) // (n["expiresAt"] - n["issuedAt"])
+
+
+def refundable(n: dict) -> int:
+    stop = end_of(n)
+    if n["revoked"] or n["refunded"] or stop >= n["expiresAt"]:
+        return 0
+    paid = int(n["paidWei"])
+    return paid - paid * (stop - n["issuedAt"]) // (n["expiresAt"] - n["issuedAt"])
+
+
+def persona_income(p: dict) -> int:
+    gross = sum(earned(n) for n in DB["notes"].values() if n["personaId"] == p["id"])
+    return gross - gross * p["feeBps"] // 10_000 + int(p["royaltyWei"])
+
+
+def purge():
+    """Consent form 11.2: thirty days after the last note ends, the character
+    file and the signed record (with its salt) are deleted."""
+    changed = False
+    for p in DB["personas"].values():
+        if p["endsAt"] and not p["deleted"] and now() > p["endsAt"] + PURGE_AFTER:
+            for path in (DATA / "souls" / f"{p['id']}.json",
+                         DATA / "signatures" / f"{p['id']}.json"):
+                path.unlink(missing_ok=True)
+            p.update(deleted=True, blurb="", topics=[], taboos=[], experience=[],
+                     handle="", name=f"Persona #{p['id']}", signedAs="")
+            changed = True
+    if changed:
+        save()
 
 
 def public_persona(p: dict) -> dict:
     keys = ("id", "name", "handle", "source", "sourceRef", "blurb", "topics",
-            "maxTermDays", "payeeIsAgent", "active", "soulHash", "consentHash",
-            "signedVia", "signedAs", "signedAt", "chainId", "sold", "specimen", "priceWei")
+            "maxTermDays", "formHash", "consentCommit", "characterCommit", "signedVia",
+            "signedAs", "signedAt", "consentEnds", "endsAt", "chainId", "sold", "specimen",
+            "priceWei", "feeBps", "deleted")
     out = {k: p[k] for k in keys}
     out["pricePerDay"] = wei_to_eth(p["priceWei"])
     out["rings"] = len(p["experience"])
+    out["active"] = is_open(p)
+    out["status"] = status_of(p)
+    out["payeeIsAgent"] = bool(p["payees"][0].get("agent"))
+    out["payees"] = [{"bps": x["bps"], "agent": bool(x.get("agent"))} for x in p["payees"]]
+    out["earned"] = wei_to_eth(persona_income(p))
     return out
 
 
 # ------------------------------------------------------------------- notes
 SEL_LICENSEE = ethsig.selector("licensee(uint256)")
-SEL_LICENSES = ethsig.selector("licenses(uint256)")
+SEL_NOTE = ethsig.selector("noteOf(uint256)")
+SEL_END = ethsig.selector("endOf(uint256)")
+SEL_TERMS = ethsig.selector("termsOf(uint256)")
 SEL_ISSUE = ethsig.selector("issue(address,uint256[],uint32[])")
 TOPIC_ISSUED = ethsig.topic("LicenseIssued(uint256,uint256,address,uint64,uint256)")
 
@@ -447,37 +555,50 @@ TOPIC_ISSUED = ethsig.topic("LicenseIssued(uint256,uint256,address,uint64,uint25
 def note_status(note_id: str) -> dict:
     """Public facts about a note, from the chain or the simulated ledger."""
     need(note_id.isdigit(), "note id must be a number")
+    extra = {}
     if ONCHAIN:
-        raw = ethsig.eth_call(RPC, CONTRACT, SEL_LICENSES + ethsig.word(int(note_id)))
+        arg = ethsig.word(int(note_id))
+        raw = ethsig.eth_call(RPC, CONTRACT, SEL_NOTE + arg)
         chain_pid, issued, expires = (int.from_bytes(raw[i:i + 32], "big")
                                       for i in (0, 32, 64))
         need(issued, "no such note", 404)
         revoked = bool(raw[127])
-        holder = "0x" + ethsig.eth_call(
-            RPC, CONTRACT, SEL_LICENSEE + ethsig.word(int(note_id)))[12:].hex()
+        ends = int.from_bytes(ethsig.eth_call(RPC, CONTRACT, SEL_END + arg), "big")
+        holder = "0x" + ethsig.eth_call(RPC, CONTRACT, SEL_LICENSEE + arg)[12:].hex()
+        terms = ethsig.eth_call(RPC, CONTRACT, SEL_TERMS + arg).hex()
         persona = next((p for p in DB["personas"].values()
                         if p["chainId"] == chain_pid), None)
-        terms = raw[128:160].hex()
     else:
         n = DB["notes"].get(note_id)
         need(n, "no such note", 404)
-        issued, expires, revoked = n["issuedAt"], n["expiresAt"], n["revoked"]
+        issued, expires, revoked, ends = n["issuedAt"], n["expiresAt"], n["revoked"], end_of(n)
         persona, terms, holder = DB["personas"].get(n["personaId"]), n["termsHash"], None
-    live = not revoked and now() < expires
+        ask = DB["asks"].get(note_id)
+        extra = {"paid": wei_to_eth(n["paidWei"]), "earned": wei_to_eth(earned(n)),
+                 "refundable": wei_to_eth(refundable(n)), "refunded": n["refunded"],
+                 "asking": wei_to_eth(ask["priceWei"]) if ask else None}
+    # On-chain, the contract decides whether a note is live; this server's
+    # clock is not the chain's.
+    live = int(holder, 16) != 0 if ONCHAIN else (not revoked and now() < ends)
     return {
         "id": note_id, "valid": live, "revoked": revoked, "issuedAt": issued,
-        "expiresAt": expires, "termsHash": terms,
-        "status": "revoked" if revoked else ("live" if live else "expired"),
+        "expiresAt": ends, "soldUntil": expires, "endedEarly": ends < expires,
+        "termsHash": terms,
+        "status": "revoked" if revoked else ("live" if live else "ended"),
         "personaId": persona["id"] if persona else None,
         "persona": persona["name"] if persona else "(unlisted persona)",
-        "handle": persona["handle"] if persona else "",
         "licensee": holder if (ONCHAIN and live) else None,
-        "mode": "onchain" if ONCHAIN else "simulated",
+        "mode": "onchain" if ONCHAIN else "simulated", **extra,
     }
 
 
+def holds(note_id: str, key: str) -> bool:
+    n = DB["notes"].get(note_id)
+    return bool(n and key and secrets.compare_digest(n["keyHash"], sha256(key)))
+
+
 def prove_holder(note_id: str, q: dict) -> dict:
-    """Bearer check: the caller must hold the note right now."""
+    """The caller must hold the note right now."""
     st = note_status(note_id)
     if ONCHAIN:
         ts, sig = q.get("ts", ""), q.get("sig", "")
@@ -489,25 +610,26 @@ def prove_holder(note_id: str, q: dict) -> dict:
         need(st["licensee"] and who == st["licensee"].lower(),
              "the signer is not the current licensee of this note", 403)
     else:
-        n = DB["notes"][note_id]
-        need(secrets.compare_digest(n["keyHash"], sha256(q.get("key", ""))),
-             "wrong note key", 403)
+        need(holds(note_id, q.get("key", "")), "wrong note key", 403)
     return st
 
 
 def deliver_soul(note_id: str, q: dict) -> dict:
     st = prove_holder(note_id, q)
-    need(st["valid"], f"this note is {st['status']}; the license has ended", 403)
+    need(st["valid"], f"this note has {st['status']}; the license is over", 403)
     need(st["personaId"], "persona is not listed on this server", 404)
     p = DB["personas"][st["personaId"]]
+    need(not p["deleted"], "this character has been deleted at the person's request", 410)
     c = json.loads((DATA / "souls" / f"{p['id']}.json").read_text())
     c["system"] = conduct_paragraph(p["taboos"]) + "\n\n" + c.get("system", "")
     c["license"] = {
         "note": note_id, "persona": p["name"], "expiresAt": st["expiresAt"],
         "termsHash": st["termsHash"], "terms": f"{BASE_URL}/#/legal/customer",
         "conduct": CONDUCT, "decline": p["taboos"],
+        "recheck": f"{BASE_URL}/api/verify/{note_id}",
         "experienceLog": f"{BASE_URL}/api/experience/{note_id}",
-        "notice": "Confidential. Delete when the note expires. Not for model training.",
+        "notice": "Confidential. The end date can move earlier if the person withdraws: "
+                  "recheck daily. Delete when the note ends. Not for model training.",
     }
     return c
 
@@ -523,13 +645,15 @@ def checkout(body: dict) -> dict:
         for it in items:
             p = DB["personas"].get(str(it.get("personaId")))
             need(p, "unknown persona", 404)
-            need(p["active"], f"{p['name']} is not accepting new licenses", 409)
+            need(is_open(p), f"{p['name']} is not accepting new licenses", 409)
             try:
                 days, qty = int(it.get("termDays")), int(it.get("qty", 1))
             except (TypeError, ValueError):
                 raise Bad("term and quantity must be whole numbers")
             need(1 <= days <= p["maxTermDays"],
                  f"{p['name']} licenses for at most {p['maxTermDays']} days")
+            need(issued + days * 86400 <= p["consentEnds"],
+                 f"{p['name']}'s consent term ends before a {days}-day note would", 409)
             need(1 <= qty <= 500, "quantity must be 1 to 500")
             plan.append((p, days, qty))
         need(sum(q for _, _, q in plan) <= 2000, "at most 2000 notes per order")
@@ -540,72 +664,136 @@ def checkout(body: dict) -> dict:
                 DB["nextNote"] += 1
                 DB["notes"][nid] = {
                     "id": nid, "personaId": p["id"], "issuedAt": issued,
-                    "expiresAt": issued + days * 86400, "revoked": False,
+                    "expiresAt": issued + days * 86400, "revoked": False, "refunded": False,
                     "termsHash": terms, "paidWei": str(price), "keyHash": sha256(key),
                 }
-                fee = price * FEE_BPS // 10_000
-                for who, amount in ((p["payeeAddress"], price - fee), ("steward", fee)):
-                    DB["owed"][who] = str(int(DB["owed"].get(who, "0")) + amount)
                 p["sold"] += 1
                 total += price
-                notes.append({"id": nid, "key": key, "personaId": p["id"],
-                              "persona": p["name"], "expiresAt": issued + days * 86400})
+                notes.append({"id": nid, "key": key})
         save()
     return {"notes": notes, "total": wei_to_eth(total), "termsHash": terms,
             "mode": "simulated"}
 
 
-def transfer(note_id: str, body: dict) -> dict:
-    need(not ONCHAIN, "transfer the token from your wallet")
+def refund(note_id: str, body: dict) -> dict:
+    """Unearned days come back to the holder when a note is ended early."""
+    need(not ONCHAIN, "call refund(note) on the contract")
     with LOCK:
-        prove_holder(note_id, {"key": str(body.get("key", ""))})
-        key = secrets.token_urlsafe(24)
-        DB["notes"][note_id]["keyHash"] = sha256(key)
+        need(holds(note_id, str(body.get("key", ""))), "wrong note key", 403)
+        n = DB["notes"][note_id]
+        need(now() >= end_of(n), "the note has not ended yet")
+        amount = refundable(n)
+        need(amount, "nothing to refund: the note ran its full term or was already refunded")
+        n["refunded"] = True
         save()
-    return {"id": note_id, "key": key}
+    return {"id": note_id, "refunded": wei_to_eth(amount)}
+
+
+# ------------------------------------------------------------ resale channel
+def exchange_book() -> list:
+    out = []
+    for nid, a in list(DB["asks"].items()):
+        n = DB["notes"][nid]
+        p = DB["personas"][n["personaId"]]
+        if n["revoked"] or now() >= end_of(n):
+            continue
+        out.append({"id": nid, "personaId": p["id"], "persona": p["name"],
+                    "price": wei_to_eth(a["priceWei"]), "priceWei": a["priceWei"],
+                    "endsAt": end_of(n), "termsHash": n["termsHash"],
+                    "royalty": wei_to_eth(int(a["priceWei"]) * RESALE_BPS // 10_000)})
+    return out
+
+
+def exchange_list(body: dict) -> dict:
+    need(not ONCHAIN, "list on the CastExchange contract")
+    nid = str(body.get("id", ""))
+    price = eth_to_wei(body.get("price"))
+    need(price > 0, "set a price above zero")
+    with LOCK:
+        need(holds(nid, str(body.get("key", ""))), "wrong note key", 403)
+        n = DB["notes"][nid]
+        need(not n["revoked"] and now() < end_of(n), "an ended note has nothing left to sell")
+        need(not DB["personas"][n["personaId"]]["endsAt"],
+             "this person has withdrawn; their notes are no longer sold", 409)
+        DB["asks"][nid] = {"priceWei": str(price), "listedAt": now()}
+        save()
+    return {"id": nid, "price": wei_to_eth(price)}
+
+
+def exchange_cancel(body: dict) -> dict:
+    nid = str(body.get("id", ""))
+    with LOCK:
+        need(holds(nid, str(body.get("key", ""))), "wrong note key", 403)
+        need(DB["asks"].pop(nid, None), "that note is not listed", 404)
+        save()
+    return {"id": nid, "cancelled": True}
+
+
+def exchange_buy(body: dict) -> dict:
+    """The only way a note changes hands: the buyer accepts the terms the
+    note was issued under, and the person is paid a share of the price."""
+    need(not ONCHAIN, "buy on the CastExchange contract")
+    nid = str(body.get("id", ""))
+    with LOCK:
+        a, n = DB["asks"].get(nid), DB["notes"].get(nid)
+        need(a and n, "that note is not listed", 404)
+        need(not n["revoked"] and now() < end_of(n), "that note has ended", 409)
+        need(body.get("acceptTerms") is True and body.get("termsHash") == n["termsHash"],
+             "accept the customer terms this note was issued under")
+        price = int(a["priceWei"])
+        royalty = price * RESALE_BPS // 10_000
+        p = DB["personas"][n["personaId"]]
+        p["royaltyWei"] = str(int(p["royaltyWei"]) + royalty)
+        key = secrets.token_urlsafe(24)
+        n["keyHash"] = sha256(key)          # the seller's key stops working here
+        del DB["asks"][nid]
+        DB["sales"].append({"note": nid, "at": now(), "priceWei": str(price),
+                            "royaltyWei": str(royalty), "termsAccepted": n["termsHash"]})
+        save()
+    return {"id": nid, "key": key, "paid": wei_to_eth(price),
+            "royalty": wei_to_eth(royalty)}
 
 
 def log_experience(note_id: str, body: dict) -> dict:
     q = {k: str(body.get(k, "")) for k in ("key", "sig", "ts")}
-    st = prove_holder_for_log(note_id, q)
+    st = prove_holder(note_id, q)
+    need(not st["revoked"] and (st["valid"] or (
+        not ONCHAIN and now() < st["expiresAt"] + EXPERIENCE_GRACE)),
+        "the window for returning this log has closed", 403)
+    need(st["personaId"], "persona is not listed on this server", 404)
     entries = [str(e).strip()[:2000] for e in (body.get("entries") or []) if str(e).strip()]
     need(entries and len(entries) <= 500, "send 1 to 500 entries")
     with LOCK:
         p = DB["personas"][st["personaId"]]
+        need(not p["endsAt"], "this person has withdrawn; nothing more is collected", 409)
         need(len(p["experience"]) + len(entries) <= 20000, "experience log is full", 413)
         p["experience"] += [{"note": note_id, "at": now(), "text": e} for e in entries]
         save()
     return {"accepted": len(entries), "pendingReview": True}
 
 
-def prove_holder_for_log(note_id, q):
-    """A log may be returned by the holder while the note is live and for a
-    grace period after it expires (Customer License s.6(c))."""
-    if ONCHAIN:
-        st = note_status(note_id)
-        need(st["valid"], "on-chain notes must return their log before expiry", 403)
-        return prove_holder(note_id, q)
-    st = prove_holder(note_id, q)
-    need(not st["revoked"] and now() < st["expiresAt"] + EXPERIENCE_GRACE,
-         "the window for returning this log has closed", 403)
-    need(st["personaId"], "persona is not listed on this server", 404)
-    return st
-
-
 def control(pid: str, body: dict) -> dict:
-    """The controller's switches. On-chain these are contract calls from the
-    controller wallet; here they are gated by the key issued at signing."""
+    """The person's switches. On-chain these are calls from the participant
+    wallet; here they are gated by the key issued at signing."""
     with LOCK:
         p = DB["personas"].get(pid)
         need(p and p["controllerKeyHash"] and secrets.compare_digest(
             p["controllerKeyHash"], sha256(str(body.get("controllerKey", "")))),
             "wrong controller key", 403)
-        if "active" in body:
-            p["active"] = bool(body["active"])
+        if body.get("withdraw") is True:
+            need(not p["withdrawnAt"], "consent is already withdrawn", 409)
+            p["withdrawnAt"] = now()
+            p["endsAt"] = now() + WIND_DOWN
+            for nid in [k for k, n in DB["notes"].items() if n["personaId"] == pid]:
+                DB["asks"].pop(nid, None)   # nothing of theirs stays on sale
+        need(not p["endsAt"] or body.get("withdraw") is True,
+             "consent has been withdrawn; this persona is closed", 409)
+        if "paused" in body:
+            p["paused"] = bool(body["paused"])
         if "pricePerDay" in body:
             p["priceWei"] = str(eth_to_wei(body["pricePerDay"]))
         if body.get("payee") in ("principal", "agent"):
-            p["payeeIsAgent"] = body["payee"] == "agent"
+            p["payees"][0]["agent"] = body["payee"] == "agent"
         save()
         return public_persona(p)
 
@@ -735,9 +923,9 @@ class Handler(BaseHTTPRequestHandler):
         self.route("POST")
 
     def dispatch(self, method, parts, q):
-        if method == "GET" and not parts:
-            return self.send(200, (HERE / "index.html").read_bytes(),
-                             "text/html; charset=utf-8")
+        if method == "GET" and parts in ([], ["world"]):
+            page = "world.html" if parts else "index.html"
+            return self.send(200, (HERE / page).read_bytes(), "text/html; charset=utf-8")
         if method == "GET" and len(parts) == 2 and parts[0] == "legal":
             need(parts[1] in ("customer-license.md", "likeness-license.md",
                               "drafting-notes.md"), "not found", 404)
@@ -755,10 +943,13 @@ class Handler(BaseHTTPRequestHandler):
                               for k in LIVE_PROVIDERS],
                 "devSigner": DEV_SIGNER, "termsHash": customer_terms_hash(),
                 "affirmations": AFFIRMATIONS, "selIssue": SEL_ISSUE,
-                "topicIssued": TOPIC_ISSUED, "maxTermDays": MAX_TERM_DAYS,
+                "topicIssued": TOPIC_ISSUED, "maxTermDays": CONSENT_DAYS,
+                "consentDays": CONSENT_DAYS, "windDownDays": WIND_DOWN // 86400,
+                "resaleBps": RESALE_BPS, "exchange": EXCHANGE,
             })
         if key == ("GET", "personas"):
             with LOCK:
+                purge()
                 return self.send(200, [public_persona(p)
                                        for p in DB["personas"].values()])
         if key == ("GET", "agreement") and parts[1:] == ["customer"]:
@@ -768,7 +959,7 @@ class Handler(BaseHTTPRequestHandler):
             blank = {"principalName": "[Principal]", "name": "[Persona]",
                      "source": "inferred", "sourceRef": "[account or file]",
                      "soulHash": "[hash]", "priceWei": "0", "maxTermDays": "[days]",
-                     "payeeIsAgent": False, "payeeAddress": "[wallet]",
+                     "payees": [{"to": "[wallet]", "bps": 10000}],
                      "controllerAddress": "[wallet]", "taboos": []}
             return self.send(200, {"markdown": likeness_license(blank, "[signature]")})
         if key == ("POST", "drafts"):
@@ -806,13 +997,23 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, checkout(self.body()))
         if key == ("GET", "verify") and len(parts) == 2:
             with LOCK:
-                return self.send(200, note_status(parts[1]))
+                st = note_status(parts[1])
+                if "key" in q:
+                    st["held"] = holds(parts[1], q["key"])
+                return self.send(200, st)
         if key == ("GET", "soul") and len(parts) == 2:
             with LOCK:
                 soul = deliver_soul(parts[1], q)
             return self.send(200, json.dumps(soul, indent=1, ensure_ascii=False))
-        if key == ("POST", "notes") and len(parts) == 3 and parts[2] == "transfer":
-            return self.send(200, transfer(parts[1], self.body()))
+        if key == ("POST", "notes") and len(parts) == 3 and parts[2] == "refund":
+            return self.send(200, refund(parts[1], self.body()))
+        if key == ("GET", "exchange") and len(parts) == 1:
+            with LOCK:
+                return self.send(200, exchange_book())
+        if key == ("POST", "exchange") and len(parts) == 2:
+            act = {"list": exchange_list, "cancel": exchange_cancel, "buy": exchange_buy}
+            need(parts[1] in act, "not found", 404)
+            return self.send(200, act[parts[1]](self.body()))
         if key == ("POST", "experience") and len(parts) == 2:
             return self.send(200, log_experience(parts[1], self.body()))
         if key == ("POST", "personas") and len(parts) == 3 and parts[2] == "control":
@@ -828,14 +1029,16 @@ def cli(argv):
         print(f"listing {argv[1]} -> on-chain persona {argv[2]}")
     elif argv[0] == "register-cmd" and len(argv) == 2:
         p = DB["personas"][argv[1]]
-        need(p["consentHash"], "specimens have no signed consent to anchor")
-        handle = re.sub(r'[^A-Za-z0-9_@ .\-]', "", p["handle"] and "@" + p["handle"] or p["name"])
-        print("cast send $CAST_CONTRACT "
-              "'registerPersona(address,address,bool,uint8,uint96,uint32,bytes32,bytes32,string)' "
-              f"{p['controllerAddress']} {p['payeeAddress']} "
-              f"{str(p['payeeIsAgent']).lower()} {0 if p['source'] == 'testament' else 1} "
-              f"{p['priceWei']} {p['maxTermDays']} 0x{p['soulHash']} 0x{p['consentHash']} "
-              f"'{handle}' --rpc-url $CAST_RPC --account steward")
+        need(p["consentCommit"], "specimens have no signed consent to anchor")
+        # Hashes and wallets only: nothing personal is written on-chain.
+        reg = (f"({p['controllerAddress']},{0 if p['source'] == 'testament' else 1},"
+               f"{p['priceWei']},{p['maxTermDays']},{CONSENT_DAYS},0x{p['formHash']},"
+               f"0x{p['consentCommit']},0x{p['characterCommit']},"
+               f"[{','.join(x['to'] for x in p['payees'])}],"
+               f"[{','.join(str(x['bps']) for x in p['payees'])}])")
+        print("cast send $CAST_CONTRACT 'registerPersona((address,uint8,uint96,uint32,"
+              f"uint32,bytes32,bytes32,bytes32,address[],uint16[]))' '{reg}' "
+              "--rpc-url $CAST_RPC --account steward")
     else:
         sys.exit(__doc__)
 

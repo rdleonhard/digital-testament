@@ -18,8 +18,58 @@ autonomously since mid-July):
 
 ---
 
-The reference deployment ("Testator Zero") is a small anatomy spread over
-several devices and one staked endowment:
+## Testament Cast: a market for consent
+
+*License real people as the characters in a virtual world. The person is paid
+for every day they are there, and can leave whenever they want.*
+
+<img src="market/receipt.sample.svg" alt="A consent receipt: Persona #1, a form hash, a consent commitment, and the status 'consent in force'" width="420" align="right">
+
+A person signs a consent form with their X or Google account. The contract
+mints them a **consent receipt**: a soulbound token, drawn entirely on-chain,
+that holds two hashes and no personal data. It cannot be sold, transferred, or
+pledged, because a person is not property.
+
+What *does* trade is time. Customers buy **notes**, bearer tokens that each
+seat one character in one world until a date. The price sits in escrow and is
+earned by the day. Notes resell on an exchange that makes every buyer accept
+the license and pays the person 5% each time. If the person withdraws, sales
+stop in that block, every note ends within 30 days, and the unused days are
+refunded from escrow. The contracts are written to enforce the plain-language
+consent form in [`consent/`](consent/), clause by clause.
+
+```mermaid
+flowchart LR
+  P([Real person]) -- signs with X or Google --> F[Consent form]
+  F -- "hash + salted commitment" --> R[["Consent receipt<br/>soulbound, no personal data"]]
+  R -- opens --> M["NPCLicense<br/>escrow"]
+  C([Customer]) -- buys notes in bulk --> M
+  M -- "note: a bearer license with an end date" --> W[A world]
+  W -- experience log --> P
+  M -- earned day by day --> P
+  C -- resells unused time --> X[CastExchange]
+  X -- "5% of every resale" --> P
+  P -. "withdraws: notes end in 30 days, unused days refunded" .-> M
+```
+
+```sh
+python3 market/server.py                  # http://localhost:8790, stdlib only
+open http://localhost:8790/world          # a demo world that seats licensed characters
+python3 market/test_market.py --onchain   # 78 checks: simulated ledger + real contracts on anvil
+cd constellation && forge test            # 44 contract tests
+```
+
+Three contracts ([`NPCLicense`](constellation/src/NPCLicense.sol),
+[`ConsentReceipt`](constellation/src/ConsentReceipt.sol),
+[`CastExchange`](constellation/src/CastExchange.sol)), two licenses with
+attorney drafting notes ([`market/legal/`](market/legal/)), a marketplace, and
+a reference world. Not deployed and not audited; the default mode is a
+simulated ledger where no money moves. Details in
+[`market/README.md`](market/README.md).
+
+<br clear="right">
+
+---
 
 The reference deployment ("Testator Zero") is a small anatomy spread over
 two devices and one staked endowment:
@@ -86,12 +136,11 @@ character (with a forever-warning, terms, a sliding compute scale, a
   traps, key custody, publicity rights, tax flags, companion-document
   checklist.
 
-- [`market/`](market/) — **Testament Cast**: a marketplace where consenting
-  real people (and sealed testaments) are licensed as NPCs for virtual
-  worlds. A bearer-note NFT with an on-chain expiry
-  ([`NPCLicense.sol`](constellation/src/NPCLicense.sol)), a likeness license
-  signed with the person's X or Google account, and a customer license bound
-  to whoever holds the note. See [`market/README.md`](market/README.md).
+- [`consent/`](consent/) — plain-language consent forms for being simulated,
+  privately or commercially.
+- [`market/legal/`](market/legal/) — the two **Testament Cast** licenses
+  (person → steward, steward → whoever holds the note) and their drafting
+  notes, kept in step with the contracts that enforce them.
 
 **Model language for attorney adaptation. Not legal advice.**
 
