@@ -54,14 +54,24 @@ struct TestatorZeroApp: App {
         // Formulate & schedule the avatar's "texts" for the days ahead.
         await NudgeEngine.maybeRefill(store: store, settings: settings,
                                       subscribed: subs.subscribed)
-        guard settings.autoTwilight, settings.usingOwnKey, store.corpus != nil else { return }
-        if let last = settings.lastTwilight, Date().timeIntervalSince(last) < 3600 { return }
-        guard let key = VeniceClient.activeKey(customKey: settings.customKey,
-                                               subscribed: subs.subscribed) else { return }
-        guard let (diem, epoch) = try? await VeniceClient.diemBalance(key: key),
-              TwilightEngine.shouldAutoRun(diem: diem, epoch: epoch) else { return }
+        guard settings.autoTwilight, store.corpus != nil else { return }
+        guard let brain = Brain.resolve(settings: settings,
+                                        subscribed: subs.subscribed) else { return }
+        if brain.isLocal {
+            // No epoch, no Diem — the local brain reflects once a day.
+            if let last = settings.lastTwilight,
+               Date().timeIntervalSince(last) < 20 * 3600 { return }
+        } else {
+            // Venice: only on the user's own key (a shared key drained at
+            // twilight starves other users), only near the epoch's end.
+            guard settings.usingOwnKey else { return }
+            if let last = settings.lastTwilight, Date().timeIntervalSince(last) < 3600 { return }
+            guard case let .venice(key) = brain,
+                  let (diem, epoch) = try? await VeniceClient.diemBalance(key: key),
+                  TwilightEngine.shouldAutoRun(diem: diem, epoch: epoch) else { return }
+        }
         settings.lastTwilight = Date()
-        _ = await TwilightEngine.run(store: store, key: key)
+        _ = await TwilightEngine.run(store: store, brain: brain)
     }
 }
 
@@ -95,8 +105,8 @@ struct MainTabView: View {
             AddView()
                 .tabItem { Label("Write", systemImage: "square.and.pencil") }
                 .tag(2)
-            MemoriesView()
-                .tabItem { Label("Corpus", systemImage: "books.vertical") }
+            SoulView()
+                .tabItem { Label("Soul", systemImage: "circle.dashed") }
                 .tag(3)
             SettingsView()
                 .tabItem { Label("Settings", systemImage: "gearshape") }

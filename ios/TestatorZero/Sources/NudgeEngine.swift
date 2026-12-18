@@ -20,8 +20,8 @@ enum NudgeEngine {
             reschedule(settings: settings, name: c.identity.preferred_name ?? c.identity.full_name)
             return
         }
-        guard let key = VeniceClient.activeKey(customKey: settings.customKey,
-                                               subscribed: subscribed) else { return }
+        guard let brain = Brain.resolve(settings: settings,
+                                        subscribed: subscribed) else { return }
         let sample = (c.memories.shuffled().prefix(14))
             .map { "\($0.title): \($0.narrative.prefix(150))" }
             .joined(separator: "\n")
@@ -35,11 +35,11 @@ enum NudgeEngine {
         - be under 14 words and end with a question mark
         One per line. No numbering, no quotes, no preamble.
         """
-        guard let reply = try? await VeniceClient.chat(
+        guard let reply = try? await brain.chat(
             messages: [
                 ["role": "system", "content": "You write short, warm, casual text-message nudges. Nothing else."],
                 ["role": "user", "content": ask],
-            ], key: key, maxTokens: 320) else { return }
+            ], maxTokens: 320) else { return }
         let lines = reply
             .split(separator: "\n")
             .map { $0.trimmingCharacters(in: CharacterSet(charactersIn: " \t\"-•*0123456789.")) }

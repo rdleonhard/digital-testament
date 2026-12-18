@@ -13,18 +13,39 @@ struct SettingsView: View {
     @State private var syncLog = ""
 
     private var status: String {
+        if settings.useLocalBrain { return "Thinking on the household brain — free, private, off-grid." }
         if settings.usingOwnKey { return "Using your own Venice key — free, unlimited." }
         if subs.subscribed { return "Remembrance active — using our inference." }
-        return "No inference yet. Add your key below (free) or subscribe."
+        return "No inference yet. Turn on the local brain, add a key (free), or subscribe."
+    }
+
+    private var hasBrain: Bool {
+        settings.useLocalBrain || settings.usingOwnKey || subs.subscribed
     }
 
     var body: some View {
         NavigationStack {
             Form {
                 Section {
-                    Text(status).foregroundStyle(settings.usingOwnKey || subs.subscribed ? Theme.gold : Theme.dim)
+                    Text(status).foregroundStyle(hasBrain ? Theme.gold : Theme.dim)
                         .font(.subheadline)
                 } header: { Text("Inference") }
+
+                Section {
+                    Toggle("Think on the household brain", isOn: $settings.useLocalBrain)
+                        .tint(Theme.gold)
+                    if settings.useLocalBrain {
+                        TextField("http://192.168.1.174:11434", text: $settings.localBrainURL)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .keyboardType(.URL)
+                            .foregroundStyle(Theme.ink)
+                    }
+                } header: {
+                    Text("Local brain (your own GPU)")
+                } footer: {
+                    Text("Your reliquary's GPU on your own network. Free, private — nothing leaves the house — and it keeps thinking when Venice is offline. Slower than the cloud: a reply takes a minute, like a letter, not a text.")
+                }
 
                 Section {
                     SecureField("vk-... paste your Venice API key", text: $settings.customKey)
@@ -60,7 +81,7 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    if settings.usingOwnKey {
+                    if settings.useLocalBrain || settings.usingOwnKey {
                         Toggle("Reflect near each epoch's end", isOn: $settings.autoTwilight)
                             .tint(Theme.gold)
                         Button {
@@ -219,16 +240,19 @@ struct SettingsView: View {
     }
 
     private func runTwilight() async {
-        guard let key = VeniceClient.activeKey(customKey: settings.customKey,
-                                               subscribed: subs.subscribed),
-              settings.usingOwnKey else { return }
+        guard let brain = Brain.resolve(settings: settings,
+                                        subscribed: subs.subscribed) else { return }
+        // On Venice, twilight only ever spends the user's OWN key.
+        if !brain.isLocal, !settings.usingOwnKey { return }
         twilightRunning = true
-        twilightLog = "reading the epoch…"
-        let s = await TwilightEngine.run(store: store, key: key) { line in
+        twilightLog = brain.isLocal ? "waking the household brain…" : "reading the epoch…"
+        let s = await TwilightEngine.run(store: store, brain: brain) { line in
             twilightLog = line
         }
         settings.lastTwilight = Date()
         twilightRunning = false
-        twilightLog = "Spent \(String(format: "%.2f", s.startedDiem - s.endedDiem)) Diem: \(s.reflections) reflections, \(s.wondered) questions banked."
+        twilightLog = brain.isLocal
+            ? "\(s.reflections) reflections, \(s.wondered) questions banked — on your own silicon."
+            : "Spent \(String(format: "%.2f", s.startedDiem - s.endedDiem)) Diem: \(s.reflections) reflections, \(s.wondered) questions banked."
     }
 }

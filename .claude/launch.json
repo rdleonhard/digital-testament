@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "cast-market",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["market/server.py"],
+      "port": 8790
+    }
+  ]
+}

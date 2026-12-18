@@ -13,6 +13,7 @@ struct InterviewView: View {
     @State private var answer = ""
     @State private var busy = false
     @State private var committed: Int?
+    @State private var target: CuriosityTarget?
 
     var body: some View {
         VStack(spacing: 18) {
@@ -25,6 +26,19 @@ struct InterviewView: View {
                     .font(.caption).foregroundStyle(Theme.dim)
             }
             .padding(.horizontal, 16).padding(.top, 12)
+
+            // What the file is hunting right now (targeted curiosity).
+            if let t = target, question != nil {
+                HStack(spacing: 6) {
+                    Image(systemName: "scope").font(.caption2)
+                    Text("hungry for \(t.hunger)")
+                        .font(.caption2.italic())
+                    Text(t.field).font(.caption2.monospaced())
+                        .foregroundStyle(Theme.dim.opacity(0.7))
+                }
+                .foregroundStyle(Theme.gold.opacity(0.8))
+                .padding(.horizontal, 16)
+            }
 
             Spacer()
 
@@ -71,8 +85,16 @@ struct InterviewView: View {
                         .font(.footnote).foregroundStyle(Theme.dim)
                 }
             } else {
-                Text("The avatar is curious about the life it's inheriting.")
-                    .foregroundStyle(Theme.dim)
+                VStack(spacing: 8) {
+                    Text("The avatar is curious about the life it's inheriting.")
+                        .foregroundStyle(Theme.dim)
+                    if let c = store.corpus, let nudge = Curiosity.sideNudge(c) {
+                        Text(nudge)
+                            .font(.caption).foregroundStyle(Theme.dim.opacity(0.8))
+                            .multilineTextAlignment(.center)
+                            .padding(.horizontal, 24)
+                    }
+                }
             }
 
             Spacer()
@@ -103,26 +125,29 @@ struct InterviewView: View {
         committed = nil
         if let banked = store.popPending() {
             question = banked.question
+            target = nil   // banked questions predate targeting; plain memory
             store.mood = banked.mood
             if settings.speakReplies { voice.speak(banked.question) }
             return
         }
-        guard let key = VeniceClient.activeKey(customKey: settings.customKey,
-                                               subscribed: subs.subscribed) else {
-            question = VeniceError.needsEntitlement.localizedDescription
+        guard let brain = Brain.resolve(settings: settings,
+                                        subscribed: subs.subscribed) else {
+            question = BrainError.unavailable.localizedDescription
             return
         }
         busy = true
         defer { busy = false }
+        let t = store.corpus.map(Curiosity.target)
+        target = t
         let recent = (store.corpus?.memories ?? [])
             .filter { $0.tags.contains("interview") }
             .suffix(10).map(\.title).joined(separator: "; ")
-        let ask = "You feel a gap in your memory. Ask your subject exactly ONE short, specific, warm question about their life — past, present, feelings, or daily texture. Not similar to: \(recent.isEmpty ? "(none yet)" : recent). Output only the question, then the [mood: X] line."
+        let ask = "You feel a gap in your memory — the file that will one day be your soul is thin exactly here. \(t?.directive ?? "Ask your subject exactly ONE short, specific, warm question about their life.") \(Curiosity.obliqueRule) Keep it to ONE question. Not similar to: \(recent.isEmpty ? "(none yet)" : recent). Output only the question, then the [mood: X] line."
         do {
-            let reply = try await VeniceClient.chat(messages: [
+            let reply = try await brain.chat(messages: [
                 ["role": "system", "content": store.systemPrompt()],
                 ["role": "user", "content": ask],
-            ], key: key, maxTokens: 120)
+            ], maxTokens: 120)
             let (q, mood) = CorpusStore.parseTags(reply)
             question = q
             store.mood = mood
@@ -135,9 +160,14 @@ struct InterviewView: View {
 
     private func commit(_ q: String) {
         if voice.listening { voice.stopListening() }
-        store.addMemory(question: q, answer: answer)
+        if let t = target {
+            store.commitCuriosity(t, question: q, answer: answer)
+        } else {
+            store.addMemory(question: q, answer: answer)
+        }
         committed = store.corpus?.memories.count
         question = nil
         answer = ""
+        target = nil
     }
 }

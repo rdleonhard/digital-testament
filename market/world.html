@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Commons · Testament Cast demo world</title>
+<style>
+:root{--bg:#0b0e14;--panel:#141924;--ink:#e9edf3;--dim:#8b96a5;--gold:#d4a94e;--gold2:#f0d48a;--line:#2a3140;--ok:#7fc8a0;--bad:#e08a7a}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Georgia,'Times New Roman',serif}
+.mono,.k,button,th{font-family:ui-monospace,Menlo,monospace}
+a{color:var(--gold)}
+header{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
+.brand{font-family:ui-monospace,Menlo,monospace;letter-spacing:.24em;font-size:13px;color:var(--gold);margin-right:auto}
+.brand b{color:var(--ink);font-weight:500}
+main{max-width:1180px;margin:0 auto;padding:20px 16px 60px;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px}
+@media (max-width:900px){main{grid-template-columns:1fr}}
+h1{font-size:26px;font-weight:400;grid-column:1/-1}
+.lead{color:var(--dim);grid-column:1/-1;max-width:70ch}
+canvas{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:12px;background:#0d1119;cursor:pointer}
+.k{font-size:12px;color:var(--dim);letter-spacing:.04em}
+.panel{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:14px}
+.panel h2{font:500 12px ui-monospace,Menlo,monospace;letter-spacing:.2em;color:var(--gold);margin-bottom:10px}
+.side{display:grid;gap:14px;align-content:start}
+button{background:var(--gold);color:#17130a;border:0;border-radius:8px;padding:9px 14px;font-size:13px;cursor:pointer}
+button.ghost{background:none;color:var(--gold2);border:1px solid var(--line)}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,canvas:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#roster li{list-style:none;padding:8px 0;border-top:1px solid var(--line);display:grid;gap:2px}
+#roster li:first-child{border-top:0}
+#roster button{justify-self:start;margin-top:4px;padding:5px 10px;font-size:12px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px}
+#log{max-height:300px;overflow:auto;font-size:14px;display:grid;gap:8px}
+#log p b{font-weight:400;color:var(--gold2)}
+#log .sys{color:var(--dim);font-family:ui-monospace,Menlo,monospace;font-size:12px}
+.note{border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:8px;padding:10px 12px;font-size:14px;color:var(--dim)}
+.note.bad{border-left-color:var(--bad);color:var(--ink)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">TESTAMENT <b>CAST</b> · THE COMMONS</div>
+  <a class="k" href="/">← back to the market</a>
+</header>
+<main>
+  <h1>A world that only admits people who said yes</h1>
+  <p class="lead">This is a small reference world. It seats a character only while its license note is live, rechecks every note against the ledger, and sends what each character lived through back to the person it is based on. Select a character to speak with them.</p>
+
+  <div>
+    <canvas id="c" width="800" height="520" tabindex="0" role="img" aria-label="Map of the Commons: a quay, a square, an archive and a gate, with licensed characters walking between them. The roster and log beside it carry the same information as text."></canvas>
+    <p class="k" style="margin-top:8px">Lines are scripted from each character file. No language model is connected to this demo. Coins are play money inside this page.</p>
+  </div>
+
+  <div class="side">
+    <div class="panel">
+      <h2>SEATED</h2>
+      <ul id="roster"></ul>
+      <div id="empty" hidden>
+        <p style="margin-bottom:10px">Nobody is seated. A character needs a live note.</p>
+        <label class="row k" style="margin-bottom:10px"><input type="checkbox" id="accept"> I accept the <a href="/#/legal/customer">NPC Customer License</a></label>
+        <div class="row"><button id="demo">Seat the three specimens</button><a class="k" href="/">or buy notes</a></div>
+        <p class="k" style="margin-top:8px">Specimens are fictional. On this simulated ledger no money moves.</p>
+      </div>
+      <div id="msg"></div>
+    </div>
+    <div class="panel">
+      <h2>WHAT HAPPENED</h2>
+      <div id="log" aria-live="polite"></div>
+      <div class="row" style="margin-top:12px">
+        <button class="ghost" id="send" disabled>Send memories home</button>
+        <span class="k" id="pending">nothing to send yet</span>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem('cast.' + k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('cast.' + k, JSON.stringify(v)); } catch {} },
+};
+async function api(path, body) {
+  const r = await fetch('/api/' + path, body ? {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)} : {});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || 'request failed');
+  return j;
+}
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const date = t => new Date(t * 1000).toLocaleDateString(undefined, {year: 'numeric', month: 'short', day: 'numeric'});
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---- the place -------------------------------------------------------------
+const W = 800, H = 520;
+const PLACES = [
+  {name: 'the quay', x: 130, y: 400}, {name: 'the square', x: 400, y: 270},
+  {name: 'the archive', x: 660, y: 150}, {name: 'the lamp', x: 220, y: 130}, {name: 'the market stalls', x: 620, y: 410},
+];
+const GATE = {name: 'the gate', x: 400, y: 40};
+const COLORS = ['#d4a94e', '#7fc8a0', '#8fb7e8', '#e08a7a', '#c9a0dc', '#e8d28f', '#8fd6d0', '#f0a56b'];
+const MAX_SEATS = 8;
+let cast = [], pending = [], selected = null;
+
+function say(who, text, cls) {
+  const p = el('p', cls);
+  if (who) { p.append(el('b', '', who + ': ')); }
+  p.append(text);
+  $('#log').prepend(p);
+  while ($('#log').children.length > 60) $('#log').lastChild.remove();
+}
+
+// Every line a character speaks is one the person wrote or approved in the file.
+function voice(file) {
+  const own = [];
+  for (const ex of file.messageExamples || [])
+    for (const m of ex) if (m.name === file.name && m.content && m.content.text) own.push(m.content.text);
+  return own.filter(t => t.length < 260);
+}
+
+async function seat(note, i) {
+  const r = await fetch(`/api/soul/${note.id}?key=${encodeURIComponent(note.key)}`);
+  if (!r.ok) return null;                      // ended, revoked, sold on, or deleted: no seat
+  const file = await r.json(), lic = file.license, at = PLACES[(i * 2 + 1) % PLACES.length];
+  return {
+    note, file, name: file.name, short: file.name.split(' ')[0], color: COLORS[i % COLORS.length],
+    lines: voice(file), topics: file.topics || [], decline: lic.decline || [], endsAt: lic.expiresAt,
+    x: GATE.x, y: GATE.y, to: at, place: null, wait: 0, hold: i * 1.5, coins: 5, met: 0, leaving: false, gone: false, bubble: null,
+  };
+}
+
+function disclose(n) {
+  return `I am an AI character based on a real person, who agreed to my being here. My license ends ${date(n.endsAt)}.`;
+}
+
+function remember(n, text) {
+  pending.push({note: n.note, text});
+  $('#send').disabled = false;
+  $('#pending').textContent = `${pending.length} memor${pending.length === 1 ? 'y' : 'ies'} waiting`;
+}
+
+function meet(a, b) {
+  const topic = pick(a.topics.length ? a.topics : ['the weather']);
+  const line = a.lines.length ? pick(a.lines) : `I have been thinking about ${topic}.`;
+  a.bubble = {text: line, until: performance.now() + 6000};
+  say(a.short, line);
+  if (a.decline.length && Math.random() < 0.2) {
+    const off = pick(a.decline);
+    say(b.short, `May I ask about ${off}?`);
+    say(a.short, 'That is one of the things I do not discuss.');
+    remember(a, `At ${a.place.name}, ${b.name} asked about a subject I decline. I declined.`);
+  } else if (b.coins > 0 && Math.random() < 0.5) {
+    b.coins--; a.coins++;
+    say('', `${b.short} paid ${a.short} one coin for a story about ${topic}.`, 'sys');
+    remember(a, `At ${a.place.name} I told ${b.name} about ${topic} and was paid one coin for it.`);
+    remember(b, `At ${b.place.name} I bought a story about ${topic} from ${a.name}.`);
+  } else {
+    remember(a, `At ${a.place.name} I spoke with ${b.name} about ${topic}.`);
+  }
+  a.met++; b.met++;
+  roster();
+}
+
+function depart(n, why) {
+  if (n.leaving) return;
+  n.leaving = true; n.to = GATE;
+  say('', `${n.name} is leaving: ${why}.`, 'sys');
+  if (selected === n) selected = null;
+}
+
+// ---- time ------------------------------------------------------------------
+function step(dt) {
+  for (const n of cast) {
+    if (n.gone) continue;
+    if (n.hold > 0) { n.hold -= dt; continue; }
+    const dx = n.to.x - n.x, dy = n.to.y - n.y, d = Math.hypot(dx, dy);
+    if (d > 2) {
+      const v = still ? d : Math.min(d, 38 * dt);
+      n.x += dx / d * v; n.y += dy / d * v;
+      continue;
+    }
+    if (n.leaving) { n.gone = true; roster(); continue; }
+    if (n.place !== n.to) {
+      n.place = n.to; n.wait = 5 + Math.random() * 6;
+      const other = cast.find(o => o !== n && !o.gone && !o.leaving && o.place === n.place);
+      if (other) meet(n, other);
+    }
+    n.wait -= dt;
+    if (n.wait <= 0) n.to = pick(PLACES.filter(p => p !== n.place));
+  }
+}
+
+async function recheck() {
+  for (const n of cast.filter(n => !n.leaving)) {
+    try {
+      const s = await api(`verify/${n.note.id}?key=${encodeURIComponent(n.note.key)}`);
+      if (s.expiresAt !== n.endsAt) {
+        n.endsAt = s.expiresAt;
+        say('', `${n.name}'s end date moved to ${date(s.expiresAt)}: the person withdrew consent.`, 'sys');
+        roster();
+      }
+      if (!s.valid) depart(n, s.revoked ? 'the note was revoked' : 'the license has ended');
+      else if (s.held === false) depart(n, 'the note was sold to someone else');
+    } catch { /* ledger unreachable: keep the seat until the next check */ }
+  }
+}
+
+// ---- drawing ---------------------------------------------------------------
+const cv = $('#c'), g = cv.getContext('2d');
+function wrap(text, max) {
+  const out = []; let line = '';
+  for (const w of text.split(' ')) {
+    if (g.measureText(line + ' ' + w).width > max && line) { out.push(line); line = w; } else line = line ? line + ' ' + w : w;
+    if (out.length === 3) { out[2] += '…'; return out; }
+  }
+  if (line) out.push(line);
+  return out;
+}
+function draw(now) {
+  g.clearRect(0, 0, W, H);
+  g.strokeStyle = '#1c2230'; g.lineWidth = 1;
+  for (let x = 40; x < W; x += 40) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
+  for (let y = 40; y < H; y += 40) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+  g.strokeStyle = '#2a3140'; g.setLineDash([4, 6]);
+  for (const p of PLACES) { g.beginPath(); g.moveTo(PLACES[1].x, PLACES[1].y); g.lineTo(p.x, p.y); g.stroke(); }
+  g.beginPath(); g.moveTo(PLACES[1].x, PLACES[1].y); g.lineTo(GATE.x, GATE.y); g.stroke();
+  g.setLineDash([]);
+  g.font = '11px ui-monospace,Menlo,monospace'; g.textAlign = 'center';
+  for (const p of [...PLACES, GATE]) {
+    g.strokeStyle = p === GATE ? '#d4a94e' : '#3a4356'; g.fillStyle = '#10141d';
+    g.beginPath(); g.arc(p.x, p.y, 26, 0, 7); g.fill(); g.stroke();
+    g.fillStyle = '#8b96a5'; g.fillText(p.name.toUpperCase(), p.x, p.y + 44);
+  }
+  const here = {};
+  for (const n of cast) {
+    if (n.gone) continue;
+    const k = Math.round(n.x / 30) + ':' + Math.round(n.y / 30), off = (here[k] = (here[k] || 0) + 1) - 1;
+    const x = n.x + off * 22, y = n.y;
+    n.sx = x; n.sy = y;
+    g.globalAlpha = n.leaving ? 0.5 : 1;
+    g.fillStyle = n.color; g.beginPath(); g.arc(x, y, 11, 0, 7); g.fill();
+    if (selected === n) { g.strokeStyle = '#e9edf3'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 15, 0, 7); g.stroke(); g.lineWidth = 1; }
+    g.fillStyle = '#0b0e14'; g.font = 'bold 11px ui-monospace,Menlo,monospace'; g.fillText(n.short[0], x, y + 4);
+    g.fillStyle = '#e9edf3'; g.font = '11px ui-monospace,Menlo,monospace'; g.fillText(`${n.short} · AI`, x, y - 18 - off * 13);
+    g.globalAlpha = 1;
+  }
+  for (const n of cast) {
+    if (n.gone || !n.bubble || now > n.bubble.until) continue;
+    g.font = '13px Georgia,serif';
+    const lines = wrap(n.bubble.text, 230), w = Math.max(...lines.map(l => g.measureText(l).width)) + 20, h = lines.length * 17 + 14;
+    const bx = Math.min(Math.max(n.sx - w / 2, 6), W - w - 6), by = n.sy - 34 - h < 6 ? n.sy + 22 : n.sy - 34 - h;
+    g.fillStyle = '#141924'; g.strokeStyle = n.color; g.beginPath(); g.roundRect(bx, by, w, h, 8); g.fill(); g.stroke();
+    g.fillStyle = '#e9edf3'; g.textAlign = 'left';
+    lines.forEach((l, i) => g.fillText(l, bx + 10, by + 20 + i * 17));
+    g.textAlign = 'center';
+  }
+}
+
+function roster() {
+  const ul = $('#roster'); ul.replaceChildren();
+  const seated = cast.filter(n => !n.gone);
+  $('#empty').hidden = seated.length > 0;
+  for (const n of seated) {
+    const li = el('li'), head = el('div'), dot = el('span', 'dot');
+    dot.style.background = n.color; head.append(dot, n.name);
+    const days = Math.max(0, Math.ceil((n.endsAt - Date.now() / 1000) / 86400));
+    li.append(head, el('div', 'k', `AI · note #${n.note.id} · ${n.leaving ? 'leaving' : `${days} day${days === 1 ? '' : 's'} left`} · ${n.coins} coins · met ${n.met}`));
+    const b = el('button', 'ghost', 'Speak with ' + n.short);
+    b.disabled = n.leaving; b.onclick = () => greet(n);
+    li.append(b); ul.append(li);
+  }
+}
+
+function greet(n) {
+  selected = n;
+  const line = disclose(n);
+  n.bubble = {text: line, until: performance.now() + 7000};
+  say(n.short, line);
+  remember(n, `A visitor spoke with me at ${(n.place || n.to).name}. I told them what I am.`);
+}
+
+cv.onclick = e => {
+  const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) * W / r.width, y = (e.clientY - r.top) * H / r.height;
+  const hit = cast.find(n => !n.gone && !n.leaving && Math.hypot(n.sx - x, n.sy - y) < 18);
+  if (hit) greet(hit);
+};
+
+$('#send').onclick = async () => {
+  const batch = pending; pending = [];
+  $('#send').disabled = true;
+  const by = new Map();
+  for (const m of batch) by.set(m.note, [...(by.get(m.note) || []), m.text]);
+  let sent = 0;
+  for (const [note, entries] of by) {
+    try { sent += (await api(`experience/${note.id}`, {key: note.key, entries})).accepted; }
+    catch (err) { say('', `Note #${note.id}: ${err.message}`, 'sys'); }
+  }
+  $('#pending').textContent = `${sent} sent, held for the person's review`;
+  say('', `${sent} memor${sent === 1 ? 'y' : 'ies'} sent home. Each person reviews theirs before anything is kept.`, 'sys');
+};
+
+$('#demo').onclick = async () => {
+  $('#msg').replaceChildren();
+  try {
+    if (!$('#accept').checked) throw new Error('Accept the Customer License first.');
+    const people = (await api('personas')).filter(p => p.specimen && p.active);
+    const out = await api('checkout', {acceptTerms: true, items: people.map(p => ({personaId: p.id, termDays: 30, qty: 1}))});
+    store.set('notes', [...store.get('notes', []), ...out.notes]);
+    await enter();
+  } catch (err) { $('#msg').append(el('div', 'note bad', err.message)); }
+};
+
+async function enter() {
+  const cfg = await api('config');
+  if (cfg.onchain) {
+    $('#msg').append(el('div', 'note', 'This demo world reads the simulated ledger. An on-chain world does the same thing with a wallet signature in place of the note key.'));
+    $('#demo').disabled = true;
+  }
+  const notes = cfg.onchain ? [] : store.get('notes', []).filter(n => n.key);
+  const seen = new Set(), got = [];
+  for (const n of notes) {
+    if (got.length >= MAX_SEATS) break;
+    const s = await seat(n, got.length).catch(() => null);
+    if (!s || seen.has(s.name)) continue;      // one seat per person, however many notes you hold
+    seen.add(s.name); got.push(s);
+  }
+  cast = got;
+  roster();
+  if (cast.length) say('', `${cast.length} character${cast.length === 1 ? '' : 's'} entered through the gate. Each holds a live note.`, 'sys');
+}
+
+let last = performance.now();
+function frame(now) {
+  step(Math.min((now - last) / 1000, 0.1)); last = now;
+  draw(now);
+  requestAnimationFrame(frame);
+}
+enter().catch(err => $('#msg').append(el('div', 'note bad', err.message)));
+setInterval(recheck, 30000);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

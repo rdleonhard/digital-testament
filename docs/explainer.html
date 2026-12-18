@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Only people who said yes · The Testament Network explainer</title>
+<meta name="description" content="A two-minute explainer: why a simulation of the past should be built only from people who consented, how a person can consent before they die, and what the law says about it today.">
+<style>
+:root{--bg:#0b0e14;--panel:#141924;--ink:#e9edf3;--dim:#8b96a5;--gold:#d4a94e;--gold2:#f0d48a;--line:#2a3140;--ok:#7fc8a0;--bad:#e08a7a}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.65 Georgia,'Times New Roman',serif}
+.mono,.k,button{font-family:ui-monospace,Menlo,monospace}
+a{color:var(--gold)}
+header{max-width:1000px;margin:0 auto;padding:18px 20px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center}
+.brand{font-family:ui-monospace,Menlo,monospace;letter-spacing:.24em;font-size:13px;color:var(--gold);margin-right:auto}
+.k{font-size:12.5px;color:var(--dim);letter-spacing:.05em}
+main{max-width:1000px;margin:0 auto;padding:0 20px 80px}
+.stage{position:relative;aspect-ratio:16/9;border:1px solid var(--line);border-radius:14px;background:radial-gradient(ellipse at 50% 30%,#161c29,#0b0e14 70%);overflow:hidden}
+.scene{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr;gap:4%;align-items:center;padding:5% 6% 9%;opacity:0;visibility:hidden;transition:opacity .7s}
+.scene.on{opacity:1;visibility:visible}
+.scene svg{width:100%;height:auto;max-height:100%}
+.num{font-family:ui-monospace,Menlo,monospace;font-size:clamp(10px,1.2vw,13px);letter-spacing:.24em;color:var(--gold)}
+.scene h2{font-size:clamp(20px,3.6vw,40px);line-height:1.15;font-weight:500;margin:.35em 0 .45em}
+.scene p{font-size:clamp(13px,1.75vw,19px);line-height:1.5;color:#c3cad5}
+.scene p b{color:var(--ink);font-weight:600}
+.bar{position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--line)}
+.bar i{display:block;height:100%;width:0;background:var(--gold)}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0 0}
+button{background:none;color:var(--gold2);border:1px solid var(--line);border-radius:8px;padding:8px 14px;font-size:13px;cursor:pointer}
+button.main{background:var(--gold);color:#17130a;border-color:var(--gold);min-width:84px}
+button:focus-visible,a:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
+.dots{display:flex;gap:6px;margin-left:auto}
+.dots button{width:26px;height:26px;padding:0;border-radius:50%;font-size:11px;color:var(--dim)}
+.dots button[aria-current=true]{border-color:var(--gold);color:var(--gold2)}
+h1{font-size:clamp(28px,5vw,44px);font-weight:500;line-height:1.15;margin:8px 0 10px}
+.lead{color:var(--dim);max-width:62ch;margin-bottom:22px}
+.script{margin-top:56px;border-top:1px solid var(--line);padding-top:28px}
+.script h3{font:500 13px ui-monospace,Menlo,monospace;letter-spacing:.2em;color:var(--gold);margin:26px 0 6px}
+.script p{color:#c3cad5;max-width:70ch}
+.links{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:28px}
+.links a{display:block;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:14px 16px;text-decoration:none;color:var(--ink)}
+.links a span{display:block;color:var(--dim);font-size:14px}
+.links a:hover{border-color:var(--gold)}
+footer{color:var(--dim);font-size:13px;margin-top:40px}
+@media (max-width:640px){.scene{grid-template-columns:1fr;padding:6% 6% 10%}.scene svg{display:none}.stage{aspect-ratio:4/5}.dots{margin-left:0}}
+
+/* motion: every animation starts when its scene comes on */
+.scene.on .rise{animation:rise .9s both}
+.scene.on .d1{animation-delay:.5s}.scene.on .d2{animation-delay:1.2s}.scene.on .d3{animation-delay:1.9s}.scene.on .d4{animation-delay:2.6s}.scene.on .d5{animation-delay:3.3s}.scene.on .d6{animation-delay:4s}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.scene.on .draw{stroke-dasharray:600;stroke-dashoffset:600;animation:draw 2.4s .4s forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.scene.on .flow{stroke-dasharray:5 9;animation:flow 1.6s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-28}}
+.scene.on .pulse{animation:pulse 2.6s ease-in-out infinite;transform-origin:center;transform-box:fill-box}
+@keyframes pulse{50%{transform:scale(1.08);opacity:.85}}
+@media (prefers-reduced-motion:reduce){.scene{transition:none}.scene.on *{animation:none!important;stroke-dashoffset:0!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><g id="p"><circle cx="0" cy="-16" r="9"/><path d="M-13 22 C-13 0 13 0 13 22"/></g></defs></svg>
+<header>
+  <div class="brand">THE TESTAMENT NETWORK</div>
+  <a class="k" href="./">← overview</a>
+  <a class="k" href="https://github.com/rdleonhard/digital-testament">source ↗</a>
+</header>
+<main>
+  <h1>Only people who said yes</h1>
+  <p class="lead">Two minutes on where this project is going, and the legal ground it stands on. It plays by itself. The full script is below.</p>
+
+  <div class="stage" id="stage" aria-roledescription="slideshow" aria-label="Explainer, nine scenes">
+
+    <section class="scene" aria-label="Scene 1 of 9">
+      <div><div class="num">01 · THE PROBLEM</div><h2>The dead cannot be asked.</h2>
+        <p>One day someone will build a faithful simulation of our time. It will be made of people. <b>Almost none of them will have been asked.</b></p></div>
+      <svg viewBox="0 0 400 300" aria-hidden="true"><g fill="none" stroke="#3a4356" stroke-width="1.5">
+        <use href="#p" x="60" y="80"/><use href="#p" x="130" y="80"/><use href="#p" x="200" y="80"/><use href="#p" x="270" y="80"/><use href="#p" x="340" y="80"/>
+        <use href="#p" x="60" y="160"/><use href="#p" x="130" y="160"/><use href="#p" x="270" y="160"/><use href="#p" x="340" y="160"/>
+        <use href="#p" x="60" y="240"/><use href="#p" x="130" y="240"/><use href="#p" x="200" y="240"/><use href="#p" x="270" y="240"/><use href="#p" x="340" y="240"/></g>
+        <g class="rise d3" fill="none" stroke="#d4a94e" stroke-width="2"><use href="#p" x="200" y="160"/></g>
+        <text class="rise d4" x="200" y="205" text-anchor="middle" fill="#f0d48a" font-family="ui-monospace,monospace" font-size="12">yes</text></svg>
+    </section>
+
+    <section class="scene" aria-label="Scene 2 of 9">
+      <div><div class="num">02 · THE MATERIAL</div><h2>Your life is already written down.</h2>
+        <p>Searches, messages, photographs, where you went, what you bought. The records to rebuild a person exist today. <b>The only open question is permission.</b></p></div>
+      <svg viewBox="0 0 400 300" aria-hidden="true"><g font-family="ui-monospace,monospace" font-size="11" fill="#8b96a5">
+        <text class="rise d1" x="16" y="50">search history</text><text class="rise d2" x="16" y="110">messages</text><text class="rise d3" x="16" y="170">photographs</text><text class="rise d4" x="16" y="230">location</text><text class="rise d5" x="16" y="280">purchases</text></g>
+        <g fill="none" stroke="#d4a94e" stroke-width="1.5"><path class="flow" d="M130 46 C220 46 220 140 290 146"/><path class="flow" d="M90 106 C200 106 220 146 290 148"/><path class="flow" d="M110 166 C200 166 230 152 290 150"/><path class="flow" d="M86 226 C200 226 220 156 290 152"/><path class="flow" d="M96 276 C220 276 220 160 290 154"/></g>
+        <g class="pulse" fill="none" stroke="#f0d48a" stroke-width="2"><circle cx="322" cy="128" r="16"/><path d="M298 196 C298 156 346 156 346 196"/></g></svg>
+    </section>
+
+    <section class="scene" aria-label="Scene 3 of 9">
+      <div><div class="num">03 · THE RULE</div><h2>Nobody is simulated without their own yes.</h2>
+        <p>That is the first line of what we will never do. Not a relative's yes. Not a company's. <b>The person's.</b></p></div>
+      <svg viewBox="0 0 400 300" aria-hidden="true"><rect x="70" y="50" width="260" height="200" rx="12" fill="#141924" stroke="#2a3140"/>
+        <text x="96" y="92" fill="#d4a94e" font-family="ui-monospace,monospace" font-size="11" letter-spacing="3">WHAT WE WILL NEVER DO</text>
+        <text class="rise d2" x="96" y="136" fill="#e9edf3" font-family="Georgia,serif" font-size="17">1. Create a Digital Self of</text>
+        <text class="rise d2" x="96" y="160" fill="#e9edf3" font-family="Georgia,serif" font-size="17">anyone without that person's</text>
+        <text class="rise d2" x="96" y="184" fill="#e9edf3" font-family="Georgia,serif" font-size="17">own valid consent.</text>
+        <path class="draw" d="M96 200 H304" stroke="#d4a94e" stroke-width="2" fill="none"/></svg>
+    </section>
+
+    <section class="scene" aria-label="Scene 4 of 9">
+      <div><div class="num">04 · THE ANSWER</div><h2>So answer now.</h2>
+        <p>The Open Declaration is signed while you are alive, takes effect when you die, and is addressed to anyone. <b>It works like a donor card, for your story.</b></p></div>
+      <svg viewBox="0 0 400 300" aria-hidden="true"><rect x="110" y="24" width="180" height="252" rx="8" fill="#141924" stroke="#d4a94e"/>
+        <text x="128" y="56" fill="#d4a94e" font-family="ui-monospace,monospace" font-size="9" letter-spacing="2">OPEN DECLARATION</text>
+        <g font-family="Georgia,serif" font-size="12" fill="#c3cad5"><text x="150" y="92">Ancestor simulation</text><text x="150" y="122">History and teaching</text><text x="150" y="152">Family and memorial</text><text x="150" y="182">Stories and games</text></g>
+        <g fill="none" stroke="#3a4356"><rect x="128" y="81" width="13" height="13"/><rect x="128" y="111" width="13" height="13"/><rect x="128" y="141" width="13" height="13"/><rect x="128" y="171" width="13" height="13"/></g>
+        <g fill="none" stroke="#7fc8a0" stroke-width="2.5"><path class="rise d1" d="M130 88 l4 4 l7 -9"/><path class="rise d2" d="M130 118 l4 4 l7 -9"/><path class="rise d3" d="M130 148 l4 4 l7 -9"/></g>
+        <path class="draw" d="M130 236 c14 -22 22 14 34 -6 s18 -10 28 2 s22 -16 40 0" stroke="#f0d48a" stroke-width="1.8" fill="none"/>
+        <path d="M128 246 H272" stroke="#3a4356"/><text x="128" y="262" fill="#8b96a5" font-family="ui-monospace,monospace" font-size="8">signed · two witnesses · notary</text></svg>
+    </section>
+
+    <section class="scene" aria-label="Scene 5 of 9">
+      <div><div class="num">05 · THE CONDITIONS</div><h2>The conditions are the permission.</h2>
+        <p>Follow them and you have consent. Break one and you never did. <b>A yes to being simulated is not a yes to anything at all.</b></p></div>
+      <svg viewBox="0 0 400 300" aria-hidden="true"><g font-family="Georgia,serif" font-size="16" fill="#e9edf3">
+        <text class="rise d1" x="60" y="62">No cruelty.</text><text class="rise d2" x="60" y="106">No punishment. No ransom.</text><text class="rise d3" x="60" y="150">If it might feel, treat it</text><text class="rise d3" x="60" y="172">as though it does.</text><text class="rise d4" x="60" y="216">If it asks to stop, stop.</text><text class="rise d5" x="60" y="260">It never passes for me.</text></g>
+        <g fill="#d4a94e"><circle class="rise d1" cx="38" cy="57" r="4"/><circle class="rise d2" cx="38" cy="101" r="4"/><circle class="rise d3" cx="38" cy="145" r="4"/><circle class="rise d4" cx="38" cy="211" r="4"/><circle class="rise d5" cx="38" cy="255" r="4"/></g></svg>
+    </section>
+
+    <section class="scene" aria-label="Scene 6 of 9">
+      <div><div class="num">06 · THE LIMIT</div><h2>My yes covers me. Only me.</h2>
+        <p>Your records are full of other people. You cannot consent for them. Until they answer for themselves, <b>they stay in the background, or out.</b></p></div>
+      <svg viewBox="0 0 400 300" aria-hidden="true"><g fill="none" stroke="#3a4356" stroke-width="1.5" stroke-dasharray="3 5">
+        <use href="#p" x="90" y="90"/><use href="#p" x="310" y="90"/><use href="#p" x="70" y="210"/><use href="#p" x="330" y="210"/><use href="#p" x="200" y="60"/>
+        <path d="M200 150 L90 90 M200 150 L310 90 M200 150 L70 210 M200 150 L330 210 M200 150 L200 60"/></g>
+        <g class="pulse" fill="none" stroke="#f0d48a" stroke-width="2.5"><circle cx="200" cy="142" r="14"/><path d="M180 200 C180 166 220 166 220 200"/></g></svg>
+    </section>
+
+    <section class="scene" aria-label="Scene 7 of 9">
+      <div><div class="num">07 · THE LAW, TODAY</div><h2>Three layers, stated plainly.</h2>
+        <p>The declaration does different work in each. Where the law is silent, it is an ethical record. <b>It is built for the day the law asks who agreed.</b></p></div>
+      <svg viewBox="0 0 400 300" aria-hidden="true"><g font-family="Georgia,serif">
+        <g class="rise d1"><rect x="20" y="24" width="360" height="74" rx="10" fill="#141924" stroke="#2a3140"/><text x="38" y="52" fill="#d4a94e" font-family="ui-monospace,monospace" font-size="10" letter-spacing="2">MOST PLACES</text><text x="38" y="74" fill="#e9edf3" font-size="13.5">Privacy ends at death. No permission is</text><text x="38" y="90" fill="#e9edf3" font-size="13.5">required, so this is a matter of ethics.</text></g>
+        <g class="rise d3"><rect x="20" y="112" width="360" height="74" rx="10" fill="#141924" stroke="#2a3140"/><text x="38" y="140" fill="#d4a94e" font-family="ui-monospace,monospace" font-size="10" letter-spacing="2">SOME STATES</text><text x="38" y="162" fill="#e9edf3" font-size="13.5">Your likeness passes to your heirs.</text><text x="38" y="178" fill="#e9edf3" font-size="13.5">Put the declaration in your will.</text></g>
+        <g class="rise d5"><rect x="20" y="200" width="360" height="74" rx="10" fill="#141924" stroke="#d4a94e"/><text x="38" y="228" fill="#d4a94e" font-family="ui-monospace,monospace" font-size="10" letter-spacing="2">COMING</text><text x="38" y="250" fill="#e9edf3" font-size="13.5">Laws that require consent for a digital</text><text x="38" y="266" fill="#e9edf3" font-size="13.5">replica. This is the record they will ask for.</text></g></g></svg>
+    </section>
+
+    <section class="scene" aria-label="Scene 8 of 9">
+      <div><div class="num">08 · WHILE YOU ARE ALIVE</div><h2>A market for consent.</h2>
+        <p>Living people license themselves as characters, are paid for every day they are there, and can leave whenever they want. <b>The consent itself cannot be bought.</b></p></div>
+      <svg viewBox="0 0 400 300" aria-hidden="true"><rect x="60" y="56" width="280" height="176" rx="10" fill="#0b0e14" stroke="#d4a94e"/>
+        <text x="80" y="88" fill="#d4a94e" font-family="ui-monospace,monospace" font-size="10" letter-spacing="3">CONSENT RECEIPT</text>
+        <text class="rise d1" x="80" y="124" fill="#e9edf3" font-family="Georgia,serif" font-size="22">Persona #1</text>
+        <text class="rise d2" x="80" y="146" fill="#8b96a5" font-family="ui-monospace,monospace" font-size="8.5">soulbound / no personal data</text>
+        <path class="draw" d="M80 170 H320" stroke="#f0d48a" stroke-width="1" fill="none"/>
+        <circle class="pulse" cx="86" cy="204" r="5" fill="#7fc8a0"/><text x="100" y="208" fill="#e9edf3" font-family="ui-monospace,monospace" font-size="11">consent in force</text></svg>
+    </section>
+
+    <section class="scene" aria-label="Scene 9 of 9">
+      <div><div class="num">09 · WHERE THIS GOES</div><h2>A past you can visit, made only of people who said yes.</h2>
+        <p>The forms are written. The contracts enforce them. The law is catching up. <b>Read the declaration, and tell us where it is wrong.</b></p></div>
+      <svg viewBox="0 0 400 300" aria-hidden="true"><g fill="none" stroke="#d4a94e" stroke-width="2">
+        <g class="rise d1"><use href="#p" x="60" y="80"/><use href="#p" x="130" y="80"/><use href="#p" x="200" y="80"/><use href="#p" x="270" y="80"/><use href="#p" x="340" y="80"/></g>
+        <g class="rise d2"><use href="#p" x="60" y="160"/><use href="#p" x="130" y="160"/><use href="#p" x="200" y="160"/><use href="#p" x="270" y="160"/><use href="#p" x="340" y="160"/></g>
+        <g class="rise d3"><use href="#p" x="60" y="240"/><use href="#p" x="130" y="240"/><use href="#p" x="200" y="240"/><use href="#p" x="270" y="240"/><use href="#p" x="340" y="240"/></g></g></svg>
+    </section>
+
+    <div class="bar" aria-hidden="true"><i id="fill"></i></div>
+  </div>
+
+  <div class="controls">
+    <button class="main" id="play" aria-pressed="false">Play</button>
+    <button id="prev" aria-label="Previous scene">←</button>
+    <button id="next" aria-label="Next scene">→</button>
+    <span class="k" id="where" aria-live="polite"></span>
+    <div class="dots" id="dots"></div>
+  </div>
+
+  <div class="links">
+    <a href="https://github.com/rdleonhard/digital-testament/blob/master/consent/open-simulation-declaration.md">The Open Declaration<span>The form itself, in plain language.</span></a>
+    <a href="https://github.com/rdleonhard/digital-testament/blob/master/consent/open-declaration-notes.md">The legal notes<span>What it does under today's law, and what it cannot do.</span></a>
+    <a href="https://github.com/rdleonhard/digital-testament#testament-cast-a-market-for-consent">Testament Cast<span>The market, the contracts, and a demo world.</span></a>
+  </div>
+
+  <div class="script" id="script"><h2 style="font-size:24px;font-weight:500">Script</h2></div>
+
+  <footer><p>Model language for attorney adaptation. Not legal advice. The law described here varies by place and is changing; the legal notes say which statements were checked and when.</p></footer>
+</main>
+
+<script>
+'use strict';
+const scenes = [...document.querySelectorAll('.scene')], SECONDS = 13;
+const fill = document.getElementById('fill'), play = document.getElementById('play'), where = document.getElementById('where');
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let at = 0, playing = false, elapsed = 0, last = 0;
+
+// The script under the player is the same text as the scenes, so it cannot drift.
+const script = document.getElementById('script'), dots = document.getElementById('dots');
+scenes.forEach((s, i) => {
+  const h = document.createElement('h3'); h.textContent = s.querySelector('.num').textContent;
+  const p = document.createElement('p'); p.textContent = s.querySelector('h2').textContent + ' ' + s.querySelector('p').textContent;
+  script.append(h, p);
+  const b = document.createElement('button'); b.textContent = i + 1; b.setAttribute('aria-label', `Scene ${i + 1}`);
+  b.onclick = () => show(i); dots.append(b);
+});
+
+function show(i) {
+  at = (i + scenes.length) % scenes.length; elapsed = 0;
+  scenes.forEach((s, n) => { s.classList.toggle('on', n === at); s.setAttribute('aria-hidden', n !== at); });
+  [...dots.children].forEach((b, n) => b.setAttribute('aria-current', n === at));
+  where.textContent = `Scene ${at + 1} of ${scenes.length}`;
+  fill.style.width = '0';
+}
+function set(on) {
+  playing = on; last = performance.now();
+  play.textContent = on ? 'Pause' : 'Play'; play.setAttribute('aria-pressed', on);
+}
+function tick(now) {
+  if (playing && !document.hidden) {
+    elapsed += (now - last) / 1000;
+    if (elapsed >= SECONDS) { if (at === scenes.length - 1) { set(false); elapsed = SECONDS; } else show(at + 1); }
+    fill.style.width = Math.min(100, elapsed / SECONDS * 100) + '%';
+  }
+  last = now;
+  requestAnimationFrame(tick);
+}
+play.onclick = () => { if (!playing && at === scenes.length - 1 && elapsed >= SECONDS) show(0); set(!playing); };
+document.getElementById('prev').onclick = () => show(at - 1);
+document.getElementById('next').onclick = () => show(at + 1);
+document.addEventListener('keydown', e => {
+  if (e.target.closest('a')) return;
+  if (e.key === 'ArrowRight') show(at + 1);
+  else if (e.key === 'ArrowLeft') show(at - 1);
+  else if (e.key === ' ' && e.target === document.body) { e.preventDefault(); play.click(); }
+});
+show(0);
+set(!still);          // plays by itself unless the visitor has asked for less motion
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

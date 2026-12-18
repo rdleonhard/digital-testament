@@ -22,6 +22,9 @@ struct Identity: Codable {
     var full_name: String
     var preferred_name: String?
     var occupations: [String]?
+    // Three-word pseudonym: how the vigil is found and shared without
+    // the real name. Minted once, stable across compiles and bodies.
+    var vigil_handle: String?
 }
 
 struct Voice: Codable {
@@ -122,16 +125,94 @@ final class CorpusStore: ObservableObject {
     }
 
     func addMemory(question: String, answer: String, tag: String = "interview") {
+        addMemory(question: question, answer: answer, tags: [tag])
+    }
+
+    func addMemory(question: String, answer: String, tags: [String]) {
         guard corpus != nil else { return }
         corpus!.memories.append(Memory(
             title: String(question.prefix(80)),
-            narrative: tag == "interview"
+            narrative: tags.contains("interview")
                 ? "I was asked: \(question) I answered: \(answer)"
                 : answer,
-            tags: [tag], year: nil))
+            tags: tags, year: nil))
         save()
         bumpStreak()
         Haptics.success()
+    }
+
+    // The vigil's shareable pseudonym, minted on first request.
+    static let handleWords = [
+        "ember", "canyon", "verse", "lantern", "harbor", "cedar", "atlas",
+        "willow", "quartz", "meadow", "anchor", "sable", "orchard", "flint",
+        "aurora", "bramble", "cobalt", "dune", "garnet", "hollow", "iris",
+        "juniper", "kestrel", "larkspur", "marble", "nimbus", "onyx",
+        "prairie", "quill", "raven", "saffron", "thistle", "umber", "vesper",
+        "walnut", "yarrow", "zephyr", "beacon", "cinder", "drift", "elm",
+        "fable", "grove", "heron", "ivory", "jasper", "kiln", "loam",
+        "mesa", "north", "opal", "pine", "reed", "slate", "tarn", "vale",
+    ]
+
+    func vigilHandle() -> String {
+        if let h = corpus?.identity.vigil_handle { return h }
+        var rng = SystemRandomNumberGenerator()
+        let h = "~" + (0 ..< 3)
+            .map { _ in Self.handleWords.randomElement(using: &rng)! }
+            .joined(separator: "-")
+        corpus?.identity.vigil_handle = h
+        save()
+        return h
+    }
+
+    /// Apply one night's forge output to the structured fields. The
+    /// journal-feature lesson is law here: one thin night must never
+    /// flatten a curated field — register/humor fill ONLY when empty;
+    /// everything else appends, deduplicated.
+    func applyForge(register: String?, humor: String?, catchphrases: [String],
+                    beliefs: [String], advice: [String]) -> Int {
+        guard corpus != nil else { return 0 }
+        var changed = 0
+        if corpus!.voice.register == nil, let r = register, !r.isEmpty {
+            corpus!.voice.register = String(r.prefix(500)); changed += 1
+        }
+        if corpus!.voice.humor == nil, let h = humor, !h.isEmpty {
+            corpus!.voice.humor = String(h.prefix(500)); changed += 1
+        }
+        func appendNew(_ additions: [String], to list: [String]?) -> ([String], Int) {
+            var out = list ?? []
+            let have = Set(out.map { $0.lowercased() })
+            var n = 0
+            for a in additions.map({ $0.trimmingCharacters(in: .whitespacesAndNewlines) })
+            where a.count >= 3 && a.count <= 200 && !have.contains(a.lowercased()) {
+                out.append(a); n += 1
+            }
+            return (out, n)
+        }
+        let (c, nc) = appendNew(Array(catchphrases.prefix(3)), to: corpus!.voice.catchphrases)
+        corpus!.voice.catchphrases = c; changed += nc
+        let (b, nb) = appendNew(Array(beliefs.prefix(2)), to: corpus!.values.beliefs)
+        corpus!.values.beliefs = b; changed += nb
+        let (adv, na) = appendNew(Array(advice.prefix(2)), to: corpus!.values.advice)
+        corpus!.values.advice = adv; changed += na
+        if changed > 0 { save() }
+        return changed
+    }
+
+    /// Aimed evidence the forge hasn't consumed yet.
+    func unforgedEvidence(limit: Int = 8) -> [Memory] {
+        (corpus?.memories ?? [])
+            .filter { m in m.tags.contains(where: { $0.hasPrefix("aim:") })
+                && !m.tags.contains("forged") }
+            .suffix(limit).map { $0 }
+    }
+
+    func markForged(_ memories: [Memory]) {
+        guard corpus != nil else { return }
+        let ids = Set(memories.map(\.id))
+        for i in corpus!.memories.indices where ids.contains(corpus!.memories[i].id) {
+            corpus!.memories[i].tags.append("forged")
+        }
+        save()
     }
 
     // A memory the subject simply writes down — no question, no camera.
