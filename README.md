@@ -7,6 +7,9 @@ in their own words, on hardware their family owns.
 → **Pitch & live metrics:** [rdleonhard.github.io/digital-testament](https://rdleonhard.github.io/digital-testament)
 · **Investor readiness:** [PRODUCTION.md](PRODUCTION.md)
 · **One-command live demo:** `./demo.sh`
+· **Two-minute explainer:** [Only people who said yes](https://rdleonhard.github.io/digital-testament/explainer.html)
+
+[![ci](https://github.com/rdleonhard/digital-testament/actions/workflows/ci.yml/badge.svg)](https://github.com/rdleonhard/digital-testament/actions/workflows/ci.yml)
 
 **Proof it's real** (the founder is testator #0; his avatar has run
 autonomously since mid-July):
@@ -68,6 +71,22 @@ simulated ledger where no money moves. Details in
 [`market/README.md`](market/README.md).
 
 <br clear="right">
+
+### And after you are gone: the Open Declaration
+
+A simulation of the past should be built only from people who said yes, and
+the dead cannot be asked. The
+[Open Declaration of Consent to Simulation After Death](consent/open-simulation-declaration.md)
+is how a person answers in advance. It is signed in life, takes effect at
+death, and is addressed to anyone, the way a donor card is. Its conditions
+are the permission: no cruelty, no punishment or ransom, "if it might feel,
+treat it as though it does", and no simulating the other people in your
+records. Break one and there was never consent.
+
+The [legal notes](consent/open-declaration-notes.md) say plainly what that
+document does under today's law (little, where the dead have no rights; more,
+where a likeness passes to heirs and the will backs it up) and why it is built
+for the laws now being written.
 
 ---
 
@@ -137,7 +156,9 @@ character (with a forever-warning, terms, a sliding compute scale, a
   checklist.
 
 - [`consent/`](consent/) — plain-language consent forms for being simulated,
-  privately or commercially.
+  privately or commercially, in life and after death, including the
+  [Open Declaration](consent/open-simulation-declaration.md) addressed to
+  anyone.
 - [`market/legal/`](market/legal/) — the two **Testament Cast** licenses
   (person → steward, steward → whoever holds the note) and their drafting
   notes, kept in step with the contracts that enforce them.

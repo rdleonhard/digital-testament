@@ -97,6 +97,11 @@ def shift(db, seconds):
 DAY = 86400
 
 
+def near(amount, want, slack=0.0001):
+    """Amounts earned by the second drift with the test's own running time."""
+    return abs(float(amount) - want) <= slack
+
+
 def simulated(tmp):
     print("simulated ledger")
     proc, c = serve(8793, tmp + "/sim")
@@ -139,14 +144,14 @@ def simulated(tmp):
         check(code == 200 and got["royalty"] == "0.005", "resale completes")
         check(c.call(f"soul/{n['id']}?key={n['key']}")[0] == 403, "seller locked out after resale")
         check(c.call(f"soul/{n['id']}?key={got['key']}")[0] == 200, "buyer is the licensee")
-        check(c.call("personas")[1][0]["earned"] == "0.005", "the person was paid on the resale")
+        check(near(c.call("personas")[1][0]["earned"], 0.005), "the person was paid on the resale")
         check(c.call("exchange")[1] == [], "ask cleared")
 
         # ---- time passes: earned by the day, then expiry
         proc.terminate(); proc.wait()
         proc, c = age(tmp, "sim", 8793, lambda db: shift(db, 15 * DAY))
         st = c.call(f"verify/{n['id']}?key={got['key']}")[1]
-        check(st["held"] and st["earned"] == "0.06" and st["paid"] == "0.12", "half the term, half earned")
+        check(st["held"] and near(st["earned"], 0.06) and st["paid"] == "0.12", "half the term, half earned")
         proc.terminate(); proc.wait()
         proc, c = age(tmp, "sim", 8793, lambda db: shift(db, 16 * DAY))
         check(c.call(f"verify/{n['id']}")[1]["status"] == "ended", "note ends on its date")
@@ -202,7 +207,7 @@ def simulated(tmp):
         check(c.call("exchange/list", {"id": held["id"], "key": held["key"], "price": "0.01"})[0] == 409,
               "and cannot be listed again")
         st = c.call(f"verify/{held['id']}")[1]
-        check(st["valid"] and st["endedEarly"] and st["refundable"] == "0.14",
+        check(st["valid"] and st["endedEarly"] and near(st["refundable"], 0.14),
               "running note winds down: 30 of 100 days kept, 70 refundable")
         check(c.call(f"soul/{held['id']}?key={held['key']}")[0] == 200, "still served during wind-down")
         check(c.call(f"notes/{held['id']}/refund", {"key": held["key"]})[0] == 400, "no refund before it ends")
@@ -212,10 +217,10 @@ def simulated(tmp):
         proc, c = age(tmp, "sim", 8793, lambda db: shift(db, 31 * DAY))
         check(c.call(f"soul/{held['id']}?key={held['key']}")[0] == 403, "ended at the wind-down date")
         code, r = c.call(f"notes/{held['id']}/refund", {"key": held["key"]})
-        check(code == 200 and r["refunded"] == "0.14", "holder refunded the unused days")
+        check(code == 200 and near(r["refunded"], 0.14), "holder refunded the unused days")
         check(c.call(f"notes/{held['id']}/refund", {"key": held["key"]})[0] == 400, "refund pays once")
         mine = [p for p in c.call("personas")[1] if p["id"] == pid][0]
-        check(mine["earned"] == "0.057", "the person keeps what was earned (30 days less 5%)")
+        check(near(mine["earned"], 0.057), "the person keeps what was earned (30 days less 5%)")
         proc.terminate(); proc.wait()
         proc, c = age(tmp, "sim", 8793, lambda db: shift(db, 31 * DAY))
         mine = [p for p in c.call("personas")[1] if p["id"] == pid][0]

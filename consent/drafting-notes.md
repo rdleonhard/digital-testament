@@ -136,11 +136,12 @@ Sources checked: [Commission, Code of Practice](https://digital-strategy.ec.euro
   the [Persona and Likeness License](../market/legal/likeness-license.md), and
   a Digital Self made under this form must not be listed on Testament Cast
   without that separate, paid agreement.
-- **Withdrawal is stronger here.** The Likeness License lets Notes already
-  sold run to expiry after consent is withdrawn. This form does not allow
-  anything to keep running. That is deliberate: a sold license has a
-  counterparty with reliance; a consent to be simulated does not. Do not
-  merge the two regimes.
+- **Withdrawal is stronger here.** The Likeness License ends every Note
+  within 30 days of withdrawal and refunds the unused days (it originally let
+  Notes run to expiry; that was changed to match the Commercial consent).
+  This form does not allow anything to keep running at all. That is
+  deliberate: a sold license has a counterparty with reliance; a consent to
+  be simulated does not. Do not merge the two regimes.
 - **Personhood.** The will clause has an express no-personhood section (§9).
   Part 6 of this form is consistent with it: the welfare rules are operator
   conduct rules adopted under uncertainty, and the closing paragraph of
@@ -150,11 +151,15 @@ Sources checked: [Commission, Code of Practice](https://digital-strategy.ec.euro
   sealed file with the estate; Part 11 deletes unless the participant ticks
   the sealed-archive option (item I).
 - **On-chain records.** Part 3.1, item 5 forbids personal or genetic data
-  on-chain. `consentHash` in `NPCLicense.sol` is a hash of the signed record.
-  Under GDPR a hash of personal data can still be personal data if it can be
-  linked back. Salt it with a per-participant secret that is destroyed on
-  withdrawal, so the anchor becomes unlinkable. The form already tells the
-  participant this is how it works.
+  on-chain. Under GDPR a hash of personal data can still be personal data if
+  it can be linked back. `NPCLicense.sol` therefore stores only a salted
+  commitment to the signed record, and the salt is destroyed with the record
+  after withdrawal, so the anchor becomes unlinkable. The form already tells
+  the participant this is how it works.
+- **After death, from anyone.** Part 7 item 1 (no Digital Self without the
+  person's own consent) is what the
+  [Open Declaration](open-simulation-declaration.md) exists to satisfy for
+  people who have died. See the [Open Declaration Notes](open-declaration-notes.md).
 
 ## Readability
 
