@@ -5,11 +5,12 @@ decentralized network that keep a person's story alive after they're gone —
 in their own words, on hardware their family owns.
 
 <p align="center">
-  <a href="media/testator-zero.mp4"><img src="media/teaser.gif" width="760" alt="The Testament Network — watch the 75-second film"></a>
+  <a href="https://youtu.be/jBSEcGttK1E"><img src="media/teaser.gif" width="760" alt="The Testament Network — watch the 75-second film on YouTube"></a>
 </p>
 <p align="center">
-  <b>▶ <a href="media/testator-zero.mp4">Watch the 75-second film</a></b>
+  <b>▶ <a href="https://youtu.be/jBSEcGttK1E">Watch the 75-second film</a></b>
   &nbsp;·&nbsp; every metric and every quote in it is real, pulled from the founder's live avatar
+  <br><sub><a href="media/testator-zero.mp4">(or the source file)</a></sub>
 </p>
 
 → **Pitch & live metrics:** [rdleonhard.github.io/digital-testament](https://rdleonhard.github.io/digital-testament)
