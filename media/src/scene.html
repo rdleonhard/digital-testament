@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;1,9..144,400&family=JetBrains+Mono:wght@400;500&display=swap');
+*{margin:0;box-sizing:border-box}
+html,body{width:1920px;height:1080px;overflow:hidden}
+body{
+  background:radial-gradient(circle at 50% 46%, #141a26 0%, #0b0e14 55%, #06080c 100%);
+  color:#eef2f8; font-family:'Fraunces',Georgia,serif;
+  display:flex;align-items:center;justify-content:center;position:relative;
+}
+.stage{width:1520px;text-align:center;position:relative;z-index:2}
+.mono{font-family:'JetBrains Mono',monospace}
+.kick{font-family:'JetBrains Mono',monospace;font-size:22px;letter-spacing:.42em;color:#d4a94e;text-transform:uppercase;margin-bottom:40px}
+h1{font-size:92px;line-height:1.08;font-weight:500;letter-spacing:-.01em}
+h1 .soft{color:#aeb6c4}
+.big{font-size:70px;line-height:1.14;font-weight:400}
+.lead{font-size:40px;line-height:1.5;color:#c2c7d0;font-weight:400;max-width:1280px;margin:0 auto}
+.gold{color:#d4a94e}
+.vignette{position:absolute;inset:0;z-index:1;box-shadow:inset 0 0 420px 90px rgba(4,6,10,.9)}
+.grain{position:absolute;inset:0;z-index:3;opacity:.03;pointer-events:none;
+  background-image:radial-gradient(#fff 1px,transparent 1px);background-size:3px 3px}
+/* flame */
+.flame-wrap{display:flex;justify-content:center;margin-bottom:54px}
+.glow{filter:drop-shadow(0 0 60px rgba(212,169,78,.55)) drop-shadow(0 0 120px rgba(212,169,78,.25))}
+/* three layers */
+.cols{display:flex;gap:40px;justify-content:center;margin-top:16px}
+.col{flex:1;background:rgba(20,26,38,.6);border:1px solid #2a3140;border-radius:22px;padding:46px 36px}
+.col .n{font-family:'JetBrains Mono',monospace;color:#d4a94e;font-size:19px;letter-spacing:.3em;margin-bottom:22px}
+.col h3{font-size:46px;font-weight:500;margin-bottom:18px}
+.col p{font-size:28px;line-height:1.45;color:#aeb6c4}
+/* metrics */
+.stats{display:flex;gap:30px;justify-content:center;margin-top:56px}
+.stat{background:rgba(20,26,38,.6);border:1px solid #2a3140;border-radius:18px;padding:30px 40px;min-width:230px}
+.stat b{display:block;font-family:'JetBrains Mono',monospace;font-size:62px;color:#f0d48a;font-weight:500}
+.stat span{font-family:'JetBrains Mono',monospace;font-size:20px;color:#8b96a5;letter-spacing:.06em}
+/* quote */
+.quote{font-size:48px;line-height:1.42;font-style:italic;font-weight:400;max-width:1320px;margin:0 auto;color:#eef2f8}
+.quotehead{font-family:'JetBrains Mono',monospace;font-size:22px;letter-spacing:.3em;color:#d4a94e;text-transform:uppercase;margin-bottom:46px}
+.attrib{font-family:'JetBrains Mono',monospace;font-size:24px;color:#8b96a5;margin-top:44px}
+/* sense row */
+.senses{display:flex;gap:26px;justify-content:center;margin-top:50px}
+.sense{background:rgba(20,26,38,.55);border:1px solid #2a3140;border-radius:16px;padding:28px 30px;width:330px;text-align:left}
+.sense .t{font-family:'JetBrains Mono',monospace;color:#d4a94e;font-size:19px;letter-spacing:.24em;margin-bottom:14px;text-transform:uppercase}
+.sense .d{font-size:25px;line-height:1.4;color:#c2c7d0}
+.pillrow{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin-top:50px}
+.pill{font-family:'JetBrains Mono',monospace;font-size:24px;color:#d4a94e;border:1px solid #3a4150;border-radius:999px;padding:12px 28px}
+.url{font-family:'JetBrains Mono',monospace;font-size:30px;color:#8b96a5;margin-top:48px;letter-spacing:.08em}
+</style>
+</head>
+<body>
+<div class="vignette"></div>
+<div class="grain"></div>
+<div class="stage" id="stage"></div>
+<svg width="0" height="0"><defs>
+  <radialGradient id="fg" cx="50%" cy="62%" r="62%">
+    <stop offset="0%" stop-color="#fff7d9"/><stop offset="42%" stop-color="#f0d48a"/>
+    <stop offset="72%" stop-color="#d4a94e"/><stop offset="100%" stop-color="#9a6e1c"/>
+  </radialGradient></defs></svg>
+<script>
+function flame(size){
+  const w=size, h=size*1.28;
+  return `<div class="flame-wrap"><svg class="glow" width="${w}" height="${h}" viewBox="0 0 74 96">
+    <path d="M37 3 C53 25 66 39 66 61 C66 81 53 93 37 93 C21 93 8 81 8 61 C8 39 22 25 37 3 Z" fill="url(#fg)"/>
+    <path d="M37 35 C45 46 50 53 50 64 C50 75 44 82 37 82 C30 82 24 75 24 64 C24 53 30 46 37 35 Z" fill="#fff8e6" opacity=".9"/>
+  </svg></div>`;
+}
+const S = {
+ 1:`${flame(180)}<div class="kick">The Testament Network</div><h1>Someday, someone will ask<br><span class="soft">who you were.</span></h1>`,
+ 2:`<h2 class="big">We lose a person once.<br><span class="gold">Then we lose their story.</span></h2><p class="lead" style="margin-top:46px">Their voice. Their memories. The particular way they saw the world — gone, with no one left who can answer.</p>`,
+ 3:`<div class="kick">The problem with "grief tech"</div><h2 class="big">A chatbot in someone<br>else's cloud dies when<br>the company does.</h2><p class="lead" style="margin-top:44px">A memory that depends on a startup surviving is a contradiction.</p>`,
+ 4:`<div class="kick">A different architecture</div><h2 class="big" style="margin-bottom:20px">One portable file. Three layers.</h2>
+   <div class="cols">
+     <div class="col"><div class="n">01 — COLLECT</div><h3>The app</h3><p>It interviews you, one question a day. Answers become memories, in your own words.</p></div>
+     <div class="col"><div class="n">02 — OWN</div><h3>Your hardware</h3><p>The archive lives on a device your family owns. An open file. No lock-in, ever.</p></div>
+     <div class="col"><div class="n">03 — LIVE</div><h3>The network</h3><p>Your avatar keeps a presence after you're gone, on a network no company can switch off.</p></div>
+   </div>`,
+ 5:`<div class="kick">It's not a concept — it's running</div><h2 class="big">The founder is testator&nbsp;zero.</h2><p class="lead" style="margin-top:40px">His avatar has been collecting his life for months, on hardware in his home.</p>
+   <div class="stats">
+     <div class="stat"><b>417</b><span>memories, growing</span></div>
+     <div class="stat"><b>18,000+</b><span>words of one life</span></div>
+     <div class="stat"><b>24/7</b><span>self-hosted, autonomous</span></div>
+   </div>`,
+ 6:`<div class="quotehead">It reflects at night — unprompted</div><p class="quote">"A 'Dad' bracelet is my anchor. I'm piecing together a life, one verified fact at a time."</p><div class="attrib">— the avatar, a twilight reflection it wrote itself</div>`,
+ 7:`<div class="quotehead">It sees the room it lives in</div><p class="quote">"The room holds its breath. A figure painted like myth watches over everything but says nothing at all… too quiet for just one of me to keep this house ticking."</p><div class="attrib">— the avatar, looking through its camera</div>`,
+ 8:`<div class="kick">Why it lasts</div><h2 class="big">Built by an attorney.<br>Kept alive by no one<br>company.</h2>
+   <div class="senses">
+     <div class="sense"><div class="t">The eye</div><div class="d">Describes a moment, then deletes the image. Impressions, never footage.</div></div>
+     <div class="sense"><div class="t">The ear</div><div class="d">Characterizes a room's vibe. Word-deaf by construction — consent by design.</div></div>
+     <div class="sense"><div class="t">The will</div><div class="d">A model clause makes it inheritable property. Probate-ready.</div></div>
+   </div>`,
+ 9:`${flame(170)}<h2 class="big">The person is gone.<br><span class="gold">The story isn't.</span></h2><div class="url">github.com/rdleonhard/digital-testament</div>`
+};
+const q=new URLSearchParams(location.search), id=q.get('s')||'1';
+document.getElementById('stage').innerHTML = S[id]||S[1];
+</script>
+</body>
+</html>
